@@ -1,0 +1,49 @@
+name: MR2 Shimmer CEP package
+
+on:
+  push:
+    paths:
+      - 'MR2Hub/products/MR2Shimmer/**'
+      - 'MR2Hub/tools/build-mr2-shimmer.ps1'
+      - '.github/workflows/mr2-shimmer-package.yml'
+  pull_request:
+    paths:
+      - 'MR2Hub/products/MR2Shimmer/**'
+      - 'MR2Hub/tools/build-mr2-shimmer.ps1'
+      - '.github/workflows/mr2-shimmer-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+      - name: Download and verify Adobe ZXPSignCmd
+        id: signer
+        shell: pwsh
+        run: |
+          $toolPath = Join-Path $env:RUNNER_TEMP "ZXPSignCmd.exe"
+          $uri = "https://raw.githubusercontent.com/Adobe-CEP/CEP-Resources/5fd8f99eb0c53f8facff8179c031bfdb837fdb4d/ZXPSignCMD/4.1.103/win64/ZXPSignCmd.exe"
+          Invoke-WebRequest -Uri $uri -OutFile $toolPath
+          $bytes = [IO.File]::ReadAllBytes($toolPath)
+          $header = [Text.Encoding]::UTF8.GetBytes("blob $($bytes.Length)`0")
+          $inputBytes = [byte[]]::new($header.Length + $bytes.Length)
+          [Array]::Copy($header, 0, $inputBytes, 0, $header.Length)
+          [Array]::Copy($bytes, 0, $inputBytes, $header.Length, $bytes.Length)
+          $blobSha = [Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($inputBytes)).ToLowerInvariant()
+          if ($blobSha -ne "a62ef2f2b123f3c19284d3bbdafaab9192131777") { throw "Adobe ZXPSignCmd checksum did not match the pinned Git blob." }
+          "path=$toolPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Sign and package MR2 Shimmer
+        shell: pwsh
+        run: .\MR2Hub\tools\build-mr2-shimmer.ps1 -SignerPath "${{ steps.signer.outputs.path }}" -OutputPath ".\artifacts\MR2-Shimmer-0.1.0.zip"
+      - name: Upload MR2 Shimmer package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR2-Shimmer-0.1.0
+          path: .\artifacts\MR2-Shimmer-0.1.0.zip
+          if-no-files-found: error
+          retention-days: 14
