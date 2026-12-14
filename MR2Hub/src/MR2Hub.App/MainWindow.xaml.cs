@@ -19,8 +19,8 @@ public partial class MainWindow : Window
     private readonly InstallationManager _installationManager = new();
     private readonly OperationLogger _operationLogger = new();
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
-    private const string SamplePackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/db434423ea5e2bcb9ce6dd39cc5d054f120457f2/MR2Hub/packages/dev/MR2-Hub-Sample-Panel-0.2.0.zip";
-    private const string SamplePackageSha256 = "df20a16b00d2d8ed8981d4dcca1769f104fdd2968fd28036749d3bb210521800";
+    private const string ShimmerPackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/cd74b7b5cd4a0932ce6990a4813b9f629d574e72/MR2Hub/packages/dev/MR2-Shimmer-0.1.0.zip";
+    private const string ShimmerPackageSha256 = "cbb29fb851ec25878787361646dd84d932593e7282095e03e3fe9828e01c055d";
 
     public MainWindow()
     {
@@ -50,39 +50,39 @@ public partial class MainWindow : Window
     }
 
 
-    private async void DownloadSample_Click(object sender, RoutedEventArgs e)
+    private async void DownloadMr2Shimmer_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            StatusText.Text = "개발용 샘플 다운로드 중...";
-            var bytes = await Http.GetByteArrayAsync(SamplePackageUrl);
+            StatusText.Text = "MR2 Shimmer 다운로드 중...";
+            var bytes = await Http.GetByteArrayAsync(ShimmerPackageUrl);
             var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(hash), Convert.FromHexString(SamplePackageSha256)))
-                throw new InvalidDataException("다운로드한 샘플의 SHA-256이 일치하지 않습니다.");
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(hash), Convert.FromHexString(ShimmerPackageSha256)))
+                throw new InvalidDataException("다운로드한 MR2 Shimmer의 SHA-256이 일치하지 않습니다.");
 
-            var temp = Path.Combine(Path.GetTempPath(), $"MR2-Hub-Sample-{Guid.NewGuid():N}.zip");
+            var temp = Path.Combine(Path.GetTempPath(), $"MR2-Shimmer-{Guid.NewGuid():N}.zip");
             await File.WriteAllBytesAsync(temp, bytes);
             try
             {
                 var package = await Task.Run(() => _packageInspector.Inspect(temp));
-                if (package.Id != "mr2.hub-sample" || package.Version != "0.2.0")
-                    throw new InvalidDataException("개발용 카탈로그의 패키지 ID 또는 버전이 예상과 다릅니다.");
+                if (package.Id != "mr2.shimmer" || package.Version != "0.1.0")
+                    throw new InvalidDataException("MR2 Shimmer 패키지 ID 또는 버전이 예상과 다릅니다.");
 
                 var stored = await _catalog.ImportAsync(temp, package);
                 var existing = _packages.FirstOrDefault(p => p.Id == stored.Id && p.Version == stored.Version);
                 if (existing is not null) _packages.Remove(existing);
                 var installed = await _installationManager.LoadRecordsAsync();
-                _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id && p.Version == stored.Version) ? "설치됨" : (installed.Any(p => p.Id == stored.Id) ? "업데이트 가능" : "개발용 샘플")));
+                _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id && p.Version == stored.Version) ? "설치됨" : (installed.Any(p => p.Id == stored.Id) ? "업데이트 가능" : "다운로드됨")));
                 PackageCountText.Text = _packages.Count.ToString();
-                StatusText.Text = "다운로드 및 검사 완료 · MR2 Hub Sample Panel 0.2.0 · 개발 검수용 패키지가 보관함에 추가되었습니다.";
-                await TryWriteLogAsync("download-sample", stored, "SUCCESS", "Development sample downloaded and validated.");
+                StatusText.Text = "다운로드 및 검사 완료 · MR2 Shimmer 0.1.0 · 플러그인이 보관함에 추가되었습니다.";
+                await TryWriteLogAsync("download-plugin", stored, "SUCCESS", "MR2 Shimmer package downloaded and validated.");
             }
             finally { try { File.Delete(temp); } catch { } }
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"샘플 다운로드 실패 · {ex.Message}";
-            MessageBox.Show(this, ex.Message, "MR2 개발용 샘플", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusText.Text = $"MR2 Shimmer 다운로드 실패 · {ex.Message}";
+            MessageBox.Show(this, ex.Message, "MR2 Shimmer", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
