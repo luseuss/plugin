@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     private readonly OperationLogger _operationLogger = new();
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
     private const string SamplePackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/527c2bc5ae516cacb009fd3fa403fc2d7496b6a8/MR2Hub/packages/dev/MR2-Hub-Sample-Panel-0.1.0.zip";
-    private const string SamplePackageSha256 = "9ae92247b1874b57b449da16dc36b39d3030b61939ca799885dfce9559019b86";
+    private const string SamplePackageSha256 = "b5b5b8ec962187217504fbe923c9f80366e191c4c41f64b501ffc373a95c4554";
 
     public MainWindow()
     {
