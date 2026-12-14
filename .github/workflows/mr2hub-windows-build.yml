@@ -29,16 +29,22 @@ jobs:
       - name: Build WPF application
         run: dotnet build .\\MR2Hub\\MR2Hub.sln --configuration Release
 
-      - name: Publish self-contained Windows build
-        run: dotnet publish .\\MR2Hub\\src\\MR2Hub.App\\MR2Hub.App.csproj --configuration Release --runtime win-x64 --self-contained true --output .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64
+      - name: Publish self-contained single-file Windows app
+        run: dotnet publish .\\MR2Hub\\src\\MR2Hub.App\\MR2Hub.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false --output .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64
 
-      - name: Package preview ZIP
-        run: Compress-Archive -Path .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64\\* -DestinationPath .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64.zip -Force
+      - name: Verify single-file output
+        shell: pwsh
+        run: |
+          $output = ".\\artifacts\\MR2Hub-v0.1.0-preview-win-x64"
+          $files = @(Get-ChildItem -Path $output -File)
+          if ($files.Count -ne 1 -or $files[0].Name -ne "MR2Hub.exe") {
+            throw "Expected only MR2Hub.exe in the self-contained publish output."
+          }
 
-      - name: Upload downloadable preview
+      - name: Upload single-file preview
         uses: actions/upload-artifact@v4
         with:
-          name: MR2Hub-v0.1.0-preview-win-x64
-          path: .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64.zip
+          name: MR2Hub-v0.1.0-preview-win-x64-single-exe
+          path: .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64\\MR2Hub.exe
           if-no-files-found: error
           retention-days: 14
