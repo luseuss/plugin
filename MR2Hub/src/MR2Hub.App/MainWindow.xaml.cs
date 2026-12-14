@@ -90,6 +90,10 @@ public partial class MainWindow : Window
         }
         try
         {
+            var inspected = await Task.Run(() => _packageInspector.Inspect(package.ArchivePath));
+            var compatibilityIssue = _aeDiscovery.GetCompatibilityIssue(inspected);
+            if (compatibilityIssue is not null) throw new InvalidOperationException(compatibilityIssue);
+
             var target = _installationManager.GetTargetPath(package);
             var prompt = $"{package.Name} {package.Version}을(를) 설치합니다.\n\n대상 폴더: {target}\n\n기존 폴더가 있으면 MR2 Hub 백업에 복사한 뒤 해당 MR2 전용 폴더만 교체합니다. After Effects와 CEP 보안 설정은 변경하지 않습니다.\n\n계속할까요?";
             if (MessageBox.Show(this, prompt, "설치 확인", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
@@ -142,6 +146,8 @@ public partial class MainWindow : Window
         Name = package.Name,
         Version = package.Version,
         HostRange = package.HostRange,
+        HostMinimumVersion = package.HostMinimumVersion,
+        HostMaximumVersion = package.HostMaximumVersion,
         InstallTarget = package.InstallTarget,
         Status = status,
         ArchivePath = package.ArchivePath,

@@ -25,12 +25,20 @@ public sealed class PackageInspector
             throw new InvalidDataException($"ZIP 항목 수가 허용 범위를 벗어났습니다. (최대 {MaxEntries:N0})");
 
         var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
+        var directoryEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         long expandedBytes = 0;
         foreach (var entry in archive.Entries)
         {
-            var normalized = NormalizeArchivePath(entry.FullName);
+            var isDirectory = entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\');
+            var normalized = NormalizeArchivePath(entry.FullName, isDirectory);
             if (!entries.TryAdd(normalized, entry))
                 throw new InvalidDataException($"ZIP 안에 중복 경로가 있습니다: {normalized}");
+            if (isDirectory)
+            {
+                if (entry.Length != 0)
+                    throw new InvalidDataException($"폴더 항목에 데이터가 포함되어 있습니다: {normalized}");
+                directoryEntries.Add(normalized);
+            }
             if (IsSymlink(entry))
                 throw new InvalidDataException($"심볼릭 링크는 허용되지 않습니다: {normalized}");
             expandedBytes = checked(expandedBytes + entry.Length);
@@ -38,8 +46,8 @@ public sealed class PackageInspector
                 throw new InvalidDataException("압축 해제 예상 용량이 1.5GB를 초과합니다.");
         }
 
-        if (!entries.TryGetValue(ManifestName, out var manifestEntry))
-            throw new InvalidDataException($"ZIP 루트에 {ManifestName} 파일이 없습니다.");
+        if (!entries.TryGetValue(ManifestName, out var manifestEntry) || directoryEntries.Contains(ManifestName))
+            throw new InvalidDataException($"ZIP 루트에 파일 형태의 {ManifestName}이 필요합니다.");
         if (manifestEntry.Length > 1_000_000)
             throw new InvalidDataException("manifest 파일이 너무 큽니다.");
 
@@ -60,7 +68,7 @@ public sealed class PackageInspector
                 throw new InvalidDataException($"payload 바깥 파일은 참조할 수 없습니다: {source}");
             if (!declaredSources.Add(source) || !declaredTargets.Add(target))
                 throw new InvalidDataException($"중복된 source 또는 target 경로입니다: {source}");
-            if (!entries.TryGetValue(source, out var entry))
+            if (!entries.TryGetValue(source, out var entry) || directoryEntries.Contains(source))
                 throw new InvalidDataException($"manifest에 선언된 파일이 ZIP에 없습니다: {source}");
             using var stream = entry.Open();
             var actualHash = Convert.ToHexString(SHA256.HashData(stream));
@@ -68,10 +76,31 @@ public sealed class PackageInspector
                 throw new InvalidDataException($"SHA-256이 일치하지 않습니다: {source}");
         }
 
-        var unlistedPayloadFiles = entries.Keys.Where(path => path.StartsWith(payloadPrefix, StringComparison.OrdinalIgnoreCase)
-            && !path.EndsWith("/", StringComparison.Ordinal) && !declaredSources.Contains(path)).ToArray();
-        if (unlistedPayloadFiles.Length > 0)
-            throw new InvalidDataException($"manifest에 등록되지 않은 payload 파일이 있습니다: {unlistedPayloadFiles[0]}");
+        var allowedFiles = new HashSet<string>(declaredSources, StringComparer.OrdinalIgnoreCase) { ManifestName };
+        var allowedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in allowedFiles)
+        {
+            var separator = path.LastIndexOf('/');
+            while (separator > 0)
+            {
+                var parent = path[..separator];
+                allowedDirectories.Add(parent);
+                separator = parent.LastIndexOf('/');
+            }
+        }
+
+        foreach (var entry in entries)
+        {
+            if (directoryEntries.Contains(entry.Key))
+            {
+                if (!allowedDirectories.Contains(entry.Key))
+                    throw new InvalidDataException($"manifest에 연결되지 않은 ZIP 폴더가 있습니다: {entry.Key}");
+            }
+            else if (!allowedFiles.Contains(entry.Key))
+            {
+                throw new InvalidDataException($"manifest에 선언되지 않은 ZIP 파일이 있습니다: {entry.Key}");
+            }
+        }
 
         var maximum = string.IsNullOrWhiteSpace(manifest.Host!.MaximumVersion) ? "이후 버전" : manifest.Host.MaximumVersion;
         return new PluginPackage
@@ -80,6 +109,8 @@ public sealed class PackageInspector
             Name = manifest.Name!,
             Version = manifest.Version!,
             HostRange = $"AE {manifest.Host.MinimumVersion} ~ {maximum}",
+            HostMinimumVersion = manifest.Host.MinimumVersion!,
+            HostMaximumVersion = manifest.Host.MaximumVersion,
             InstallTarget = manifest.InstallTarget!,
             Status = "검사 통과",
             ArchivePath = Path.GetFullPath(archivePath),
@@ -107,14 +138,25 @@ public sealed class PackageInspector
         }
     }
 
-    private static string NormalizeArchivePath(string path)
+    private static string NormalizeArchivePath(string path, bool isDirectory = false)
     {
         if (string.IsNullOrWhiteSpace(path) || path.Contains('\0')) throw new InvalidDataException("비어 있거나 잘못된 경로입니다.");
         var normalized = path.Replace('\\', '/');
         if (normalized.StartsWith('/') || normalized.Contains(':')) throw new InvalidDataException($"절대 경로는 허용되지 않습니다: {path}");
+        if (isDirectory)
+        {
+            if (!normalized.EndsWith('/')) throw new InvalidDataException($"폴더 경로 구분자가 올바르지 않습니다: {path}");
+            normalized = normalized[..^1];
+        }
+        else if (normalized.EndsWith('/'))
+        {
+            throw new InvalidDataException($"파일 경로 끝에 폴더 구분자가 있습니다: {path}");
+        }
+
         var segments = normalized.Split('/');
-        if (segments.Any(part => part is ".." or ".")) throw new InvalidDataException($"상위/현재 경로 이동은 허용되지 않습니다: {path}");
-        return normalized.TrimEnd('/');
+        if (segments.Any(part => string.IsNullOrEmpty(part) || part is ".." or "."))
+            throw new InvalidDataException($"빈 경로 요소 또는 상위/현재 경로 이동은 허용되지 않습니다: {path}");
+        return normalized;
     }
 
     private static bool IsSymlink(ZipArchiveEntry entry)
