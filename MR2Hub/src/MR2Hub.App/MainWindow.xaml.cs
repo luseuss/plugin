@@ -123,6 +123,24 @@ public partial class MainWindow : Window
         }
     }
 
+    private void InstallPackage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: PluginPackage package })
+        {
+            PackagesGrid.SelectedItem = package;
+            InstallSelected_Click(sender, e);
+        }
+    }
+
+    private void RemovePackage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: PluginPackage package })
+        {
+            PackagesGrid.SelectedItem = package;
+            RemoveSelected_Click(sender, e);
+        }
+    }
+
     private async void InstallSelected_Click(object sender, RoutedEventArgs e)
     {
         if (PackagesGrid.SelectedItem is not PluginPackage package)
