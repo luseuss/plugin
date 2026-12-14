@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.IO;
+using System.IO;\nusing System.Net.Http;\nusing System.Security.Cryptography;
 using System.Windows;
 using Microsoft.Win32;
 using MR2Hub.Models;
@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly PackageInspector _packageInspector = new();
     private readonly PackageCatalog _catalog = new();
     private readonly InstallationManager _installationManager = new();
-    private readonly OperationLogger _operationLogger = new();
+    private readonly OperationLogger _operationLogger = new();\n    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };\n    private const string SamplePackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/527c2bc5ae516cacb009fd3fa403fc2d7496b6a8/MR2Hub/packages/dev/MR2-Hub-Sample-Panel-0.1.0.zip";\n    private const string SamplePackageSha256 = "9ae92247b1874b57b449da16dc36b39d3030b61939ca799885dfce9559019b86";
 
     public MainWindow()
     {
@@ -41,6 +41,43 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = $"초기화 중 오류: {ex.Message}";
+        }
+    }
+
+
+    private async void DownloadSample_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            StatusText.Text = "개발용 샘플 다운로드 중...";
+            var bytes = await Http.GetByteArrayAsync(SamplePackageUrl);
+            var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(hash), Convert.FromHexString(SamplePackageSha256)))
+                throw new InvalidDataException("다운로드한 샘플의 SHA-256이 일치하지 않습니다.");
+
+            var temp = Path.Combine(Path.GetTempPath(), $"MR2-Hub-Sample-{Guid.NewGuid():N}.zip");
+            await File.WriteAllBytesAsync(temp, bytes);
+            try
+            {
+                var package = await Task.Run(() => _packageInspector.Inspect(temp));
+                if (package.Id != "mr2.hub-sample" || package.Version != "0.1.0")
+                    throw new InvalidDataException("개발용 카탈로그의 패키지 ID 또는 버전이 예상과 다릅니다.");
+
+                var stored = await _catalog.ImportAsync(temp, package);
+                var existing = _packages.FirstOrDefault(p => p.Id == stored.Id && p.Version == stored.Version);
+                if (existing is not null) _packages.Remove(existing);
+                var installed = await _installationManager.LoadRecordsAsync();
+                _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id) ? "설치됨" : "개발용 샘플"));
+                PackageCountText.Text = _packages.Count.ToString();
+                StatusText.Text = "다운로드 및 검사 완료 · MR2 Hub Sample Panel 0.1.0 · 개발 검수용 패키지가 보관함에 추가되었습니다.";
+                await TryWriteLogAsync("download-sample", stored, "SUCCESS", "Development sample downloaded and validated.");
+            }
+            finally { try { File.Delete(temp); } catch { } }
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"샘플 다운로드 실패 · {ex.Message}";
+            MessageBox.Show(this, ex.Message, "MR2 개발용 샘플", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
