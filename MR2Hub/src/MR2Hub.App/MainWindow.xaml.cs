@@ -19,8 +19,8 @@ public partial class MainWindow : Window
     private readonly InstallationManager _installationManager = new();
     private readonly OperationLogger _operationLogger = new();
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
-    private const string ShimmerPackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/cd74b7b5cd4a0932ce6990a4813b9f629d574e72/MR2Hub/packages/dev/MR2-Shimmer-0.1.0.zip";
-    private const string ShimmerPackageSha256 = "cbb29fb851ec25878787361646dd84d932593e7282095e03e3fe9828e01c055d";
+    private const string ShimmerPackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/0c5e220434ea43eba88eac7269a18c60c52344d0/MR2Hub/packages/dev/MR2-Shimmer-0.1.1.zip";
+    private const string ShimmerPackageSha256 = "275dfae94f84dce739e168ba310f48c88b45e255ffc5b13a3bcd321b925ac697";
 
     public MainWindow()
     {
@@ -65,7 +65,7 @@ public partial class MainWindow : Window
             try
             {
                 var package = await Task.Run(() => _packageInspector.Inspect(temp));
-                if (package.Id != "mr2.shimmer" || package.Version != "0.1.0")
+                if (package.Id != "mr2.shimmer" || package.Version != "0.1.1")
                     throw new InvalidDataException("MR2 Shimmer 패키지 ID 또는 버전이 예상과 다릅니다.");
 
                 var stored = await _catalog.ImportAsync(temp, package);
@@ -74,7 +74,7 @@ public partial class MainWindow : Window
                 var installed = await _installationManager.LoadRecordsAsync();
                 _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id && p.Version == stored.Version) ? "설치됨" : (installed.Any(p => p.Id == stored.Id) ? "업데이트 가능" : "다운로드됨")));
                 PackageCountText.Text = _packages.Count.ToString();
-                StatusText.Text = "다운로드 및 검사 완료 · MR2 Shimmer 0.1.0 · 플러그인이 보관함에 추가되었습니다.";
+                StatusText.Text = "다운로드 및 검사 완료 · MR2 Shimmer 0.1.1 · 플러그인이 보관함에 추가되었습니다.";
                 await TryWriteLogAsync("download-plugin", stored, "SUCCESS", "MR2 Shimmer package downloaded and validated.");
             }
             finally { try { File.Delete(temp); } catch { } }
