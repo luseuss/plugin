@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     private readonly InstallationManager _installationManager = new();
     private readonly OperationLogger _operationLogger = new();
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
-    private const string SamplePackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/527c2bc5ae516cacb009fd3fa403fc2d7496b6a8/MR2Hub/packages/dev/MR2-Hub-Sample-Panel-0.1.0.zip";
+    private const string SamplePackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/db434423ea5e2bcb9ce6dd39cc5d054f120457f2/MR2Hub/packages/dev/MR2-Hub-Sample-Panel-0.2.0.zip";
     private const string SamplePackageSha256 = "b5b5b8ec962187217504fbe923c9f80366e191c4c41f64b501ffc373a95c4554";
 
     public MainWindow()
@@ -40,7 +40,7 @@ public partial class MainWindow : Window
             var saved = await _catalog.LoadAsync();
             var installed = await _installationManager.LoadRecordsAsync();
             foreach (var package in saved)
-                _packages.Add(CopyWithStatus(package, installed.Any(p => p.Id == package.Id) ? "설치됨" : package.Status));
+                _packages.Add(CopyWithStatus(package, installed.Any(p => p.Id == package.Id && p.Version == package.Version) ? "설치됨" : (installed.Any(p => p.Id == package.Id) ? "업데이트 가능" : package.Status)));
             PackageCountText.Text = _packages.Count.ToString();
         }
         catch (Exception ex)
@@ -65,16 +65,16 @@ public partial class MainWindow : Window
             try
             {
                 var package = await Task.Run(() => _packageInspector.Inspect(temp));
-                if (package.Id != "mr2.hub-sample" || package.Version != "0.1.0")
+                if (package.Id != "mr2.hub-sample" || package.Version != "0.2.0")
                     throw new InvalidDataException("개발용 카탈로그의 패키지 ID 또는 버전이 예상과 다릅니다.");
 
                 var stored = await _catalog.ImportAsync(temp, package);
                 var existing = _packages.FirstOrDefault(p => p.Id == stored.Id && p.Version == stored.Version);
                 if (existing is not null) _packages.Remove(existing);
                 var installed = await _installationManager.LoadRecordsAsync();
-                _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id) ? "설치됨" : "개발용 샘플"));
+                _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id && p.Version == stored.Version) ? "설치됨" : (installed.Any(p => p.Id == stored.Id) ? "업데이트 가능" : "개발용 샘플")));
                 PackageCountText.Text = _packages.Count.ToString();
-                StatusText.Text = "다운로드 및 검사 완료 · MR2 Hub Sample Panel 0.1.0 · 개발 검수용 패키지가 보관함에 추가되었습니다.";
+                StatusText.Text = "다운로드 및 검사 완료 · MR2 Hub Sample Panel 0.2.0 · 개발 검수용 패키지가 보관함에 추가되었습니다.";
                 await TryWriteLogAsync("download-sample", stored, "SUCCESS", "Development sample downloaded and validated.");
             }
             finally { try { File.Delete(temp); } catch { } }
