@@ -1,7 +1,7 @@
 <Window x:Class="MR2Hub.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MR2 Plugin Hub" Height="820" Width="1380" MinHeight="720" MinWidth="1120"
+        Title="MR2 Plugin Hub" Height="860" Width="1440" MinHeight="760" MinWidth="1180"
         WindowStartupLocation="CenterScreen" Background="{StaticResource CanvasBrush}">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -34,7 +34,7 @@
                         <TextBlock Text="플러그인 라이브러리" FontSize="25" FontWeight="Bold" />
                         <TextBlock Text="MR2 플러그인 팩과 After Effects 설치 환경을 관리합니다." Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,7,0,0" />
                     </StackPanel>
-                    <Button DockPanel.Dock="Right" Content="＋  ZIP 패키지 가져오기" Click="ImportPackage_Click" VerticalAlignment="Center" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Content="⬇  개발용 샘플 받기" Click="DownloadSample_Click" Margin="0,0,10,0" Padding="18,12" /><Button Content="＋  ZIP 패키지 가져오기" Click="ImportPackage_Click" Background="#E6EBF0" Foreground="#263243" /></StackPanel>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,-12,0,18">
                     <Button Content="선택한 팩 설치" Click="InstallSelected_Click" Margin="0,0,8,0" />
@@ -76,7 +76,7 @@
 
                 <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,20">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,14"><TextBlock Text="가져온 플러그인 팩" FontSize="16" FontWeight="SemiBold"/><TextBlock DockPanel.Dock="Right" Text="로컬 패키지 검사" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/></DockPanel>
+                        <DockPanel Margin="0,0,0,14"><TextBlock Text="내 플러그인 보관함" FontSize="16" FontWeight="SemiBold"/><TextBlock DockPanel.Dock="Right" Text="다운로드 완료 후 여기서 설치" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/></DockPanel>
                         <DataGrid x:Name="PackagesGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="None" Background="{StaticResource PanelBrush}" Foreground="#F4F5F7" BorderThickness="0" RowBackground="#202532" AlternatingRowBackground="#191D27" Height="190">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="플러그인" Binding="{Binding Name}" Width="2*" />
@@ -87,7 +87,7 @@
                         </DataGrid>
                     </StackPanel>
                 </Border>
-                <TextBlock x:Name="StatusText" Text="준비됨 · 로컬 ZIP을 가져와 manifest와 SHA-256을 검사할 수 있습니다." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock x:Name="StatusText" Text="준비됨 · MR2 개발용 샘플을 다운로드하거나 ZIP 패키지를 가져올 수 있습니다." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
         </ScrollViewer>
     </Grid>
