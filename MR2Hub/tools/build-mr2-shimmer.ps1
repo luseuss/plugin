@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $sourceRoot = Join-Path $PSScriptRoot "..\products\MR2Shimmer"
 $workRoot = Join-Path $env:TEMP ("MR2-Shimmer-" + [Guid]::NewGuid().ToString("N"))
 $extensionRoot = Join-Path $workRoot "extension"
-$zxpPath = Join-Path $workRoot "MR2-Shimmer-0.1.0.zxp"
+$zxpPath = Join-Path $workRoot "MR2-Shimmer-0.1.1.zxp"
 $certPath = Join-Path $workRoot "mr2-shimmer-signing.p12"
 $expandedRoot = Join-Path $workRoot "signed-extension"
 $packageRoot = Join-Path $workRoot "package"
@@ -15,7 +15,14 @@ $payloadRoot = Join-Path $packageRoot "payload"
 
 try {
     if (!(Test-Path $SignerPath -PathType Leaf)) { throw "ZXPSignCmd was not found." }
-    if (!(Test-Path (Join-Path $sourceRoot "CSXS\manifest.xml") -PathType Leaf)) { throw "MR2 Shimmer CEP manifest is missing." }
+    $manifestPath = Join-Path $sourceRoot "CSXS\manifest.xml"
+    if (!(Test-Path $manifestPath -PathType Leaf)) { throw "MR2 Shimmer CEP manifest is missing." }
+    [xml]$manifestXml = Get-Content -LiteralPath $manifestPath -Raw
+    if (!$manifestXml.ExtensionManifest.ExecutionEnvironment.HostList.Host -or
+        !$manifestXml.ExtensionManifest.DispatchInfoList.Extension.DispatchInfo.Resources.MainPath -or
+        !$manifestXml.ExtensionManifest.DispatchInfoList.Extension.DispatchInfo.Resources.ScriptPath) {
+        throw "CEP manifest must define ExecutionEnvironment and DispatchInfoList/Extension/DispatchInfo resources."
+    }
 
     New-Item -ItemType Directory -Path $workRoot, $extensionRoot, $expandedRoot, $payloadRoot -Force | Out-Null
     Copy-Item -Path (Join-Path $sourceRoot "*") -Destination $extensionRoot -Recurse -Force
@@ -54,7 +61,7 @@ try {
         schemaVersion = 1
         id = "mr2.shimmer"
         name = "MR2 Shimmer"
-        version = "0.1.0"
+        version = "0.1.1"
         host = [PSCustomObject]@{ application = "Adobe After Effects"; minimumVersion = "25.0"; maximumVersion = "27.99" }
         installTarget = "cep-extension"
         payloadRoot = "payload"

@@ -39,11 +39,11 @@ jobs:
           "path=$toolPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - name: Sign and package MR2 Shimmer
         shell: pwsh
-        run: .\MR2Hub\tools\build-mr2-shimmer.ps1 -SignerPath "${{ steps.signer.outputs.path }}" -OutputPath ".\artifacts\MR2-Shimmer-0.1.0.zip"
+        run: .\MR2Hub\tools\build-mr2-shimmer.ps1 -SignerPath "${{ steps.signer.outputs.path }}" -OutputPath ".\artifacts\MR2-Shimmer-0.1.1.zip"
       - name: Upload MR2 Shimmer package
         uses: actions/upload-artifact@v4
         with:
-          name: MR2-Shimmer-0.1.0
-          path: .\artifacts\MR2-Shimmer-0.1.0.zip
+          name: MR2-Shimmer-0.1.1
+          path: .\artifacts\MR2-Shimmer-0.1.1.zip
           if-no-files-found: error
           retention-days: 14
