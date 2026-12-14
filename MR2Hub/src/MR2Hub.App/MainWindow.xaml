@@ -29,13 +29,20 @@
 
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="36,28,36,36">
-                <DockPanel Margin="0,0,0,28">
-                    <StackPanel>
-                        <TextBlock Text="플러그인 라이브러리" FontSize="25" FontWeight="Bold" />
-                        <TextBlock Text="MR2 플러그인 팩과 After Effects 설치 환경을 관리합니다." Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,7,0,0" />
-                    </StackPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Content="⬇  개발용 샘플 받기" Click="DownloadSample_Click" Margin="0,0,10,0" Padding="18,12" /><Button Content="＋  ZIP 패키지 가져오기" Click="ImportPackage_Click" Background="#E6EBF0" Foreground="#263243" /></StackPanel>
-                </DockPanel>
+                <StackPanel Margin="0,0,0,24">
+                    <TextBlock Text="플러그인 라이브러리" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="MR2 플러그인 팩과 After Effects 설치 환경을 관리합니다." Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,7,0,0" />
+                    <Border Background="#E4F3EE" BorderBrush="#9BCDBD" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,18,0,0">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,20,0">
+                                <TextBlock Text="개발용 샘플 · 허브 다운로드 확인" Foreground="#174E40" FontWeight="Bold" FontSize="14" />
+                                <TextBlock Text="샘플 패널을 내려받아 패키지 검사와 설치 흐름을 확인합니다." Foreground="#385E54" FontSize="12" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button DockPanel.Dock="Right" Content="⬇  개발용 샘플 다운로드" Click="DownloadSample_Click" Background="#126B54" Foreground="White" FontSize="14" Padding="20,12" MinWidth="240" />
+                        </DockPanel>
+                    </Border>
+                    <Button Content="＋  ZIP 패키지 가져오기" Click="ImportPackage_Click" Background="#E6EBF0" Foreground="#263243" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,-12,0,18">
                     <Button Content="선택한 팩 설치" Click="InstallSelected_Click" Margin="0,0,8,0" />
                     <Button Content="선택한 팩 제거" Click="RemoveSelected_Click" Background="#343B49" Foreground="#F4F5F7" />
