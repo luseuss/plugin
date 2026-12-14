@@ -1,0 +1,30 @@
+name: MR2 Hub Windows build
+
+on:
+  push:
+    paths:
+      - 'MR2Hub/**'
+      - '.github/workflows/mr2hub-windows-build.yml'
+  pull_request:
+    paths:
+      - 'MR2Hub/**'
+      - '.github/workflows/mr2hub-windows-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build WPF application
+        run: dotnet build .\MR2Hub\MR2Hub.sln --configuration Release
