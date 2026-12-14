@@ -41,14 +41,7 @@
                             <Button DockPanel.Dock="Right" Content="⬇  개발용 샘플 다운로드" Click="DownloadSample_Click" Background="#126B54" Foreground="White" FontSize="14" Padding="20,12" MinWidth="240" />
                         </DockPanel>
                     </Border>
-                    <Button Content="＋  ZIP 패키지 가져오기" Click="ImportPackage_Click" Background="#E6EBF0" Foreground="#263243" HorizontalAlignment="Left" Margin="0,12,0,0" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,-12,0,18">
-                    <Button Content="선택한 팩 설치" Click="InstallSelected_Click" Margin="0,0,8,0" />
-                    <Button Content="선택한 팩 제거" Click="RemoveSelected_Click" Background="#343B49" Foreground="#F4F5F7" />
-                    <TextBlock Text="설치·제거는 AE를 종료한 상태에서 진행합니다." Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" Margin="14,0,0,0" />
-                </StackPanel>
-
                 <UniformGrid Columns="3" Margin="0,0,0,22">
                     <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="18" Margin="0,0,12,0">
                         <StackPanel><TextBlock Text="패키지" Foreground="{StaticResource MutedBrush}" FontSize="11"/><TextBlock x:Name="PackageCountText" Text="0" FontSize="26" FontWeight="Bold" Margin="0,7,0,0"/></StackPanel>
@@ -84,17 +77,45 @@
                 <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20" Margin="0,0,0,20">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,14"><TextBlock Text="내 플러그인 보관함" FontSize="16" FontWeight="SemiBold"/><TextBlock DockPanel.Dock="Right" Text="다운로드 완료 후 여기서 설치" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/></DockPanel>
-                        <DataGrid x:Name="PackagesGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="None" Background="{StaticResource PanelBrush}" Foreground="#F4F5F7" BorderThickness="0" RowBackground="#202532" AlternatingRowBackground="#191D27" Height="190">
+                        <DataGrid x:Name="PackagesGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="None" Background="#FFFFFF" Foreground="#202938" BorderBrush="#D9E0E7" BorderThickness="1" RowBackground="#FFFFFF" AlternatingRowBackground="#F3F6F8" Height="240">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="플러그인" Binding="{Binding Name}" Width="2*" />
                                 <DataGridTextColumn Header="버전" Binding="{Binding Version}" Width="*" />
                                 <DataGridTextColumn Header="호스트 범위" Binding="{Binding HostRange}" Width="*" />
                                 <DataGridTextColumn Header="검사 상태" Binding="{Binding Status}" Width="*" />
+                                <DataGridTemplateColumn Header="작업" Width="2*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="설치" Tag="{Binding}" Click="InstallPackage_Click" Padding="12,7" Margin="0,0,6,0">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button">
+                                                            <Setter Property="IsEnabled" Value="True" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="설치됨"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                                <Button Content="제거" Tag="{Binding}" Click="RemovePackage_Click" Padding="12,7" Background="#E6EBF0" Foreground="#263243">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button">
+                                                            <Setter Property="IsEnabled" Value="False" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="설치됨"><Setter Property="IsEnabled" Value="True" /></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
                 </Border>
-                <TextBlock x:Name="StatusText" Text="준비됨 · MR2 개발용 샘플을 다운로드하거나 ZIP 패키지를 가져올 수 있습니다." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock x:Name="StatusText" Text="준비됨 · MR2 Hub에서 팩을 내려받고, 설치 상태를 이 목록에서 관리합니다." Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
         </ScrollViewer>
     </Grid>
