@@ -69,8 +69,8 @@ public partial class MainWindow : Window
                     throw new InvalidDataException("MR2 Shimmer 패키지 ID 또는 버전이 예상과 다릅니다.");
 
                 var stored = await _catalog.ImportAsync(temp, package);
-                var existing = _packages.FirstOrDefault(p => p.Id == stored.Id && p.Version == stored.Version);
-                if (existing is not null) _packages.Remove(existing);
+                foreach (var oldPackage in _packages.Where(p => p.Id.Equals(stored.Id, StringComparison.OrdinalIgnoreCase)).ToList())
+                    _packages.Remove(oldPackage);
                 var installed = await _installationManager.LoadRecordsAsync();
                 _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id && p.Version == stored.Version) ? "설치됨" : (installed.Any(p => p.Id == stored.Id) ? "업데이트 가능" : "다운로드됨")));
                 PackageCountText.Text = _packages.Count.ToString();
@@ -104,9 +104,8 @@ public partial class MainWindow : Window
             StatusText.Text = "ZIP manifest, 경로 및 SHA-256 검사 중...";
             var package = await Task.Run(() => _packageInspector.Inspect(dialog.FileName));
             var stored = await _catalog.ImportAsync(dialog.FileName, package);
-            var existing = _packages.FirstOrDefault(p => p.Id == stored.Id && p.Version == stored.Version);
-            if (existing is not null)
-                _packages.Remove(existing);
+            foreach (var oldPackage in _packages.Where(p => p.Id.Equals(stored.Id, StringComparison.OrdinalIgnoreCase)).ToList())
+                _packages.Remove(oldPackage);
             var installed = await _installationManager.LoadRecordsAsync();
             stored = CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id) ? "설치됨" : stored.Status);
             _packages.Add(stored);
