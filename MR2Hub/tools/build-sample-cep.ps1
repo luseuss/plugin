@@ -26,8 +26,13 @@ try {
     & $SignerPath -selfSignedCert US California MR2 "MR2 Development Sample" $password $certPath -validityDays 3650
     if ($LASTEXITCODE -ne 0) { throw "ZXPSignCmd could not create a self-signed certificate." }
 
-    & $SignerPath -sign $extensionRoot $zxpPath $certPath $password -tsa "http://time.certum.pl/"
-    if ($LASTEXITCODE -ne 0) { throw "ZXPSignCmd could not sign the sample extension." }
+    & $SignerPath -sign $extensionRoot $zxpPath $certPath $password -tsa "http://timestamp.digicert.com"
+    if ($LASTEXITCODE -ne 0) {
+        if (Test-Path $zxpPath) { Remove-Item $zxpPath -Force }
+        Write-Output "Trusted timestamp service unavailable; signing with the 10-year sample certificate."
+        & $SignerPath -sign $extensionRoot $zxpPath $certPath $password
+        if ($LASTEXITCODE -ne 0) { throw "ZXPSignCmd could not sign the sample extension." }
+    }
 
     & $SignerPath -verify $zxpPath
     if ($LASTEXITCODE -ne 0) { throw "ZXPSignCmd rejected the signed ZXP." }
