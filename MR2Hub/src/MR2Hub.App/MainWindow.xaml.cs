@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
+using System.Security.Cryptography;
 using System.Windows;
 using Microsoft.Win32;
 using MR2Hub.Models;
@@ -16,6 +18,9 @@ public partial class MainWindow : Window
     private readonly PackageCatalog _catalog = new();
     private readonly InstallationManager _installationManager = new();
     private readonly OperationLogger _operationLogger = new();
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
+    private const string ShimmerPackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/0c5e220434ea43eba88eac7269a18c60c52344d0/MR2Hub/packages/dev/MR2-Shimmer-0.1.1.zip";
+    private const string ShimmerPackageSha256 = "275dfae94f84dce739e168ba310f48c88b45e255ffc5b13a3bcd321b925ac697";
 
     public MainWindow()
     {
@@ -35,12 +40,49 @@ public partial class MainWindow : Window
             var saved = await _catalog.LoadAsync();
             var installed = await _installationManager.LoadRecordsAsync();
             foreach (var package in saved)
-                _packages.Add(CopyWithStatus(package, installed.Any(p => p.Id == package.Id) ? "설치됨" : package.Status));
+                _packages.Add(CopyWithStatus(package, installed.Any(p => p.Id == package.Id && p.Version == package.Version) ? "설치됨" : (installed.Any(p => p.Id == package.Id) ? "업데이트 가능" : package.Status)));
             PackageCountText.Text = _packages.Count.ToString();
         }
         catch (Exception ex)
         {
             StatusText.Text = $"초기화 중 오류: {ex.Message}";
+        }
+    }
+
+
+    private async void DownloadMr2Shimmer_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            StatusText.Text = "MR2 Shimmer 다운로드 중...";
+            var bytes = await Http.GetByteArrayAsync(ShimmerPackageUrl);
+            var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(hash), Convert.FromHexString(ShimmerPackageSha256)))
+                throw new InvalidDataException("다운로드한 MR2 Shimmer의 SHA-256이 일치하지 않습니다.");
+
+            var temp = Path.Combine(Path.GetTempPath(), $"MR2-Shimmer-{Guid.NewGuid():N}.zip");
+            await File.WriteAllBytesAsync(temp, bytes);
+            try
+            {
+                var package = await Task.Run(() => _packageInspector.Inspect(temp));
+                if (package.Id != "mr2.shimmer" || package.Version != "0.1.1")
+                    throw new InvalidDataException("MR2 Shimmer 패키지 ID 또는 버전이 예상과 다릅니다.");
+
+                var stored = await _catalog.ImportAsync(temp, package);
+                foreach (var oldPackage in _packages.Where(p => p.Id.Equals(stored.Id, StringComparison.OrdinalIgnoreCase)).ToList())
+                    _packages.Remove(oldPackage);
+                var installed = await _installationManager.LoadRecordsAsync();
+                _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id && p.Version == stored.Version) ? "설치됨" : (installed.Any(p => p.Id == stored.Id) ? "업데이트 가능" : "다운로드됨")));
+                PackageCountText.Text = _packages.Count.ToString();
+                StatusText.Text = "다운로드 및 검사 완료 · MR2 Shimmer 0.1.1 · 플러그인이 보관함에 추가되었습니다.";
+                await TryWriteLogAsync("download-plugin", stored, "SUCCESS", "MR2 Shimmer package downloaded and validated.");
+            }
+            finally { try { File.Delete(temp); } catch { } }
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"MR2 Shimmer 다운로드 실패 · {ex.Message}";
+            MessageBox.Show(this, ex.Message, "MR2 Shimmer", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -62,9 +104,8 @@ public partial class MainWindow : Window
             StatusText.Text = "ZIP manifest, 경로 및 SHA-256 검사 중...";
             var package = await Task.Run(() => _packageInspector.Inspect(dialog.FileName));
             var stored = await _catalog.ImportAsync(dialog.FileName, package);
-            var existing = _packages.FirstOrDefault(p => p.Id == stored.Id && p.Version == stored.Version);
-            if (existing is not null)
-                _packages.Remove(existing);
+            foreach (var oldPackage in _packages.Where(p => p.Id.Equals(stored.Id, StringComparison.OrdinalIgnoreCase)).ToList())
+                _packages.Remove(oldPackage);
             var installed = await _installationManager.LoadRecordsAsync();
             stored = CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id) ? "설치됨" : stored.Status);
             _packages.Add(stored);
@@ -78,6 +119,24 @@ public partial class MainWindow : Window
             StatusText.Text = $"패키지 검사 실패 · {ex.Message}";
             try { await _operationLogger.WriteAsync("import", new PluginPackage { Id = "mr2.unknown", Name = "Unknown package", Version = "0.0.0", HostRange = string.Empty, InstallTarget = string.Empty, Status = "failed", ArchivePath = dialog.FileName }, "FAILED", ex.Message); } catch { }
             MessageBox.Show(this, ex.Message, "MR2 패키지 검사 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void InstallPackage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: PluginPackage package })
+        {
+            PackagesGrid.SelectedItem = package;
+            InstallSelected_Click(sender, e);
+        }
+    }
+
+    private void RemovePackage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: PluginPackage package })
+        {
+            PackagesGrid.SelectedItem = package;
+            RemoveSelected_Click(sender, e);
         }
     }
 

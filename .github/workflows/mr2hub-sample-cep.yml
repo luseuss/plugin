@@ -1,0 +1,50 @@
+name: MR2 signed sample CEP package
+
+on:
+  push:
+    paths:
+      - 'MR2Hub/samples/MR2HubSampleCEP/**'
+      - 'MR2Hub/tools/build-sample-cep.ps1'
+      - '.github/workflows/mr2hub-sample-cep.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Download and verify Adobe ZXPSignCmd
+        id: signer
+        shell: pwsh
+        run: |
+          $toolPath = Join-Path $env:RUNNER_TEMP "ZXPSignCmd.exe"
+          $uri = "https://raw.githubusercontent.com/Adobe-CEP/CEP-Resources/5fd8f99eb0c53f8facff8179c031bfdb837fdb4d/ZXPSignCMD/4.1.103/win64/ZXPSignCmd.exe"
+          Invoke-WebRequest -Uri $uri -OutFile $toolPath
+          $bytes = [IO.File]::ReadAllBytes($toolPath)
+          $header = [Text.Encoding]::UTF8.GetBytes("blob $($bytes.Length)`0")
+          $gitBlobInput = [byte[]]::new($header.Length + $bytes.Length)
+          [Array]::Copy($header, 0, $gitBlobInput, 0, $header.Length)
+          [Array]::Copy($bytes, 0, $gitBlobInput, $header.Length, $bytes.Length)
+          $blobSha = [Convert]::ToHexString([Security.Cryptography.SHA1]::HashData($gitBlobInput)).ToLowerInvariant()
+          if ($blobSha -ne "a62ef2f2b123f3c19284d3bbdafaab9192131777") {
+            throw "Adobe ZXPSignCmd checksum did not match the pinned Git blob."
+          }
+          "path=$toolPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Sign and package sample CEP panel
+        shell: pwsh
+        run: |
+          .\MR2Hub\tools\build-sample-cep.ps1 -SignerPath "${{ steps.signer.outputs.path }}" -OutputPath ".\artifacts\MR2-Hub-Sample-Panel-0.2.0.zip"
+
+      - name: Upload signed Hub sample
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR2-Hub-Sample-Panel-0.2.0
+          path: .\artifacts\MR2-Hub-Sample-Panel-0.2.0.zip
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MR2 Shimmer</title>
+  <style>
+    :root { color-scheme: dark; font: 13px "Segoe UI", "Malgun Gothic", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 18px; color: #e9edf4; background: #171a20; }
+    header { margin-bottom: 18px; }
+    .brand { color: #8ac7ff; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
+    h1 { margin: 5px 0 4px; font-size: 22px; }
+    .sub { color: #a9b2c0; line-height: 1.5; }
+    .card { padding: 14px; margin: 12px 0; border: 1px solid #343b46; border-radius: 9px; background: #20252d; }
+    label { display: flex; justify-content: space-between; margin: 13px 0 6px; color: #dce3ec; }
+    output { color: #8ac7ff; font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; accent-color: #55a8ef; }
+    button { width: 100%; padding: 11px; margin-top: 10px; color: #111820; border: 0; border-radius: 6px; background: #8ac7ff; font-weight: 700; cursor: pointer; }
+    button.secondary { color: #e9edf4; border: 1px solid #454e5c; background: #292f39; }
+    button:hover { filter: brightness(1.08); }
+    #status { min-height: 40px; color: #bbc5d2; line-height: 1.5; }
+    .note { color: #8994a3; font-size: 11px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MR2 EFFECTS · 0.1.1</div>
+    <h1>Shimmer</h1>
+    <div class="sub">현재 컴포지션에 빛이 지나가는 쉬머 오버레이를 만듭니다.</div>
+  </header>
+  <section class="card">
+    <label for="strength">광량 <output id="strengthValue">45%</output></label>
+    <input id="strength" type="range" min="10" max="100" value="45">
+    <label for="width">빛 띠 너비 <output id="widthValue">90 px</output></label>
+    <input id="width" type="range" min="20" max="300" value="90">
+    <label for="duration">통과 시간 <output id="durationValue">1.2초</output></label>
+    <input id="duration" type="range" min="3" max="50" value="12">
+    <label for="angle">기울기 <output id="angleValue">20°</output></label>
+    <input id="angle" type="range" min="-60" max="60" value="20">
+    <button id="apply">쉬머 오버레이 만들기</button>
+    <button id="remove" class="secondary">현재 컴포지션의 MR2 쉬머 제거</button>
+  </section>
+  <section class="card"><div id="status">컴포지션을 활성화한 뒤 버튼을 누르세요.</div></section>
+  <div class="note">MVP: 광량·너비·통과 시간·기울기를 조절합니다. 생성된 레이어는 현재 시간부터 한 번 빛을 통과시킵니다.</div>
+  <script>
+    (function () {
+      var controls = ["strength", "width", "duration", "angle"];
+      function update(id, value) {
+        var suffix = id === "strength" ? "%" : id === "width" ? " px" : id === "duration" ? "초" : "°";
+        document.getElementById(id + "Value").textContent = value + suffix;
+      }
+      controls.forEach(function (id) {
+        var input = document.getElementById(id);
+        input.addEventListener("input", function () { update(id, input.value); });
+      });
+      function invoke(name, args) {
+        if (!window.__adobe_cep__ || !window.__adobe_cep__.evalScript) {
+          document.getElementById("status").textContent = "After Effects CEP 호스트를 찾을 수 없습니다.";
+          return;
+        }
+        window.__adobe_cep__.evalScript(name + "(" + args.join(",") + ")", function (result) {
+          document.getElementById("status").textContent = result || "작업이 완료되었습니다.";
+        });
+      }
+      document.getElementById("apply").addEventListener("click", function () {
+        invoke("mr2ShimmerApply", [Number(document.getElementById("strength").value), Number(document.getElementById("width").value), Number(document.getElementById("duration").value) / 10, Number(document.getElementById("angle").value)]);
+      });
+      document.getElementById("remove").addEventListener("click", function () { invoke("mr2ShimmerRemove", []); });
+    }());
+  </script>
+</body>
+</html>

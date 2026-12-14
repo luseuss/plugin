@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MR2 Hub Sample</title>
+  <style>
+    body { margin: 0; padding: 18px; color: #202938; background: #f3f5f7; font: 14px Segoe UI, Arial, sans-serif; }
+    .card { padding: 18px; border: 1px solid #d9e0e7; border-radius: 10px; background: #fff; }
+    h2 { margin: 0 0 8px; font-size: 18px; }
+    p { line-height: 1.5; }
+    button { padding: 10px 14px; color: #fff; background: #126b54; border: 0; border-radius: 6px; cursor: pointer; }
+    #status { color: #526071; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>MR2 Sample Panel</h2>
+    <p>AE 패널 인식과 Hub 설치를 확인하는 개발용 샘플입니다.</p>
+    <button id="createText">컴포지션에 텍스트 만들기</button>
+    <p id="status">활성 컴포지션을 연 뒤 버튼을 누르세요.</p>
+  </div>
+  <script>
+    const status = document.getElementById("status");
+    document.getElementById("createText").addEventListener("click", () => {
+      if (!window.__adobe_cep__ || typeof window.__adobe_cep__.evalScript !== "function") {
+        status.textContent = "After Effects CEP 호스트를 찾지 못했습니다.";
+        return;
+      }
+      const script = "(function(){var c=app.project.activeItem;if(!(c instanceof CompItem))return '활성 컴포지션이 없습니다.';var l=c.layers.addText('MR2 Hub 설치 확인');l.property('Position').setValue([c.width/2,c.height/2]);return '텍스트 레이어를 만들었습니다.';})()";
+      window.__adobe_cep__.evalScript(script, result => { status.textContent = result; });
+    });
+  </script>
+</body>
+</html>

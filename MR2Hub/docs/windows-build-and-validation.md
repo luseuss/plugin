@@ -35,8 +35,8 @@ The Hub stores its package catalog, installation records, and backups under `%LO
 - Remove a Hub-managed package; verify the removed files remain in the backup folder and sibling CEP extensions remain untouched.
 - Confirm import/install/remove outcomes are appended to `%LOCALAPPDATA%\MR2Hub\logs\operations.jsonl`; a log write error must not misreport a completed install as failed.
 - Confirm the Hub does not change CEP debug/trust registry settings or Windows PowerShell execution policy.
-- Test with AE 25, 26, and 27 separately. Record each version as `NOT TESTED` until its panel is observed and a basic plugin action is confirmed in the real application.
+- For Hub v0.1, use a fixture CEP package to confirm the Hub copies, backs up, restores, and removes only its package-owned directory; plugin panel loading and effect behavior are checked in the individual plugin's AE compatibility plan when that plugin is developed.
 
-The current agent environment is Linux and has no .NET SDK. The Windows GitHub Actions build for commit `a4759482c074062d8764c90e81b2812e9c129692` succeeded with 0 warnings and 0 errors. All After Effects checks remain `NOT TESTED` until run in AE on Windows.
+The Windows GitHub Actions workflow has successfully built and published a single-file, self-contained x64 preview executable. The workflow does not launch the WPF app interactively or test plugin behavior inside After Effects. Hub install/backup/rollback checks and plugin-specific AE integration checks are tracked separately.
 
-The workflow compiles only; it does not run tests, create a release, or publish an installer.
+The workflow does not run automated tests or create a formal release or installer.
