@@ -27,4 +27,18 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build WPF application
-        run: dotnet build .\MR2Hub\MR2Hub.sln --configuration Release
+        run: dotnet build .\\MR2Hub\\MR2Hub.sln --configuration Release
+
+      - name: Publish self-contained Windows build
+        run: dotnet publish .\\MR2Hub\\src\\MR2Hub.App\\MR2Hub.App.csproj --configuration Release --runtime win-x64 --self-contained true --output .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64
+
+      - name: Package preview ZIP
+        run: Compress-Archive -Path .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64\\* -DestinationPath .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64.zip -Force
+
+      - name: Upload downloadable preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR2Hub-v0.1.0-preview-win-x64
+          path: .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14
