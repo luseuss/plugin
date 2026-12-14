@@ -36,6 +36,6 @@ The Hub stores its package catalog, installation records, and backups under `%LO
 - Confirm the Hub does not change CEP debug/trust registry settings or Windows PowerShell execution policy.
 - Test with AE 25, 26, and 27 separately. Record each version as `NOT TESTED` until its panel is observed and a basic plugin action is confirmed in the real application.
 
-The current agent environment is Linux and has no .NET SDK. A Windows GitHub Actions workflow compiles the WPF solution after `MR2Hub/**` changes; the current commit remains `NOT TESTED` until that workflow completes. All After Effects checks remain `NOT TESTED` until run in AE on Windows.
+The current agent environment is Linux and has no .NET SDK. The Windows GitHub Actions build for commit `a4759482c074062d8764c90e81b2812e9c129692` succeeded with 0 warnings and 0 errors. All After Effects checks remain `NOT TESTED` until run in AE on Windows.
 
 The workflow compiles only; it does not run tests, create a release, or publish an installer.
