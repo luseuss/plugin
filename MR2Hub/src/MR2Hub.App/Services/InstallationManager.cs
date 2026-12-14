@@ -40,6 +40,8 @@ public sealed class InstallationManager
             throw new InvalidDataException("가져온 뒤 ZIP 내용이 달라졌습니다. 다시 가져와 검사하세요.");
 
         using var installLock = AcquireLock(package.Id);
+        var compatibilityIssue = new AeDiscoveryService().GetCompatibilityIssue(current);
+        if (compatibilityIssue is not null) throw new InvalidOperationException(compatibilityIssue);
         EnsureAfterEffectsClosed();
         var parent = Path.GetDirectoryName(destination)!;
         Directory.CreateDirectory(parent);

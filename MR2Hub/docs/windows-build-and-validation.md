@@ -26,7 +26,8 @@ The Hub stores its package catalog, installation records, and backups under `%LO
 - Build the solution on Windows with the .NET 10 SDK.
 - Open the app without elevating privileges; check detected AE paths against installed `AfterFX.exe` locations.
 - Import a valid MR2 package and confirm catalog metadata and file hashes.
-- Confirm malformed JSON, missing files, hash mismatch, duplicate ZIP paths, symlinks, traversal paths, and oversized archives are rejected before any destination folder changes.
+- Confirm malformed JSON, missing files, hash mismatch, duplicate ZIP paths, unlisted files/folders anywhere in the ZIP, symlinks, empty/traversal paths, and oversized archives are rejected before any destination folder changes.
+- Confirm installation is blocked when no AE is detected, an AE version cannot be parsed, or any detected AE version falls outside the package's declared host range.
 - With AE open, attempt install and removal; both must stop without changing the target.
 - Install into an empty MR2 package directory; compare copied file hashes to the manifest.
 - Install an update over an existing MR2-owned directory; verify a complete backup is created first.
