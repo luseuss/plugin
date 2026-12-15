@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
@@ -16,6 +17,8 @@ public partial class MainWindow : Window
     private readonly InstallationManager _installationManager = new();
     private readonly OperationLogger _operationLogger = new();
     private readonly RemotePluginCatalogService _remoteCatalogService = new();
+    private readonly HubUpdateService _hubUpdateService = new();
+    private HubUpdateManifest? _availableHubUpdate;
     private List<RemotePluginEntry> _remotePlugins = [];
 
     public MainWindow()
@@ -33,11 +36,74 @@ public partial class MainWindow : Window
             AeInstallationsList.ItemsSource = installations;
             AeCountText.Text = installations.Count.ToString();
             AeEmptyText.Visibility = installations.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            await CheckHubUpdateAsync();
             await RefreshCatalogAsync(showMessage: false);
         }
         catch (Exception ex)
         {
             StatusText.Text = $"초기화 중 오류: {ex.Message}";
+        }
+    }
+
+    private async Task CheckHubUpdateAsync()
+    {
+        try
+        {
+            _availableHubUpdate = await _hubUpdateService.CheckForUpdateAsync();
+            if (_availableHubUpdate is null)
+            {
+                HubUpdateBanner.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            HubUpdateDetailsText.Text = $"현재 {_hubUpdateService.CurrentVersion} → 최신 {_availableHubUpdate.Version} · {_availableHubUpdate.Changelog}";
+            HubUpdateBanner.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            _availableHubUpdate = null;
+            HubUpdateBanner.Visibility = Visibility.Collapsed;
+            Debug.WriteLine($"Hub update check failed: {ex}");
+        }
+    }
+
+    private async void InstallHubUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_availableHubUpdate is null) return;
+        var manifest = _availableHubUpdate;
+        if (MessageBox.Show(this,
+                $"MR2 Hub {manifest.Version} 업데이트를 설치합니다.\n\n{manifest.Changelog}\n\n현재 실행 파일은 같은 폴더에 MR2Hub.exe.previous.exe로 백업됩니다. 계속할까요?",
+                "MR2 Hub 업데이트", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
+
+        string? downloadedPath = null;
+        string? updaterPath = null;
+        try
+        {
+            var targetPath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(targetPath) || !Path.GetFileName(targetPath).Equals("MR2Hub.exe", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("현재 실행 파일 위치를 확인할 수 없습니다. MR2Hub.exe를 직접 실행해 주세요.");
+
+            var targetDirectory = Path.GetDirectoryName(targetPath)!;
+            var probePath = Path.Combine(targetDirectory, $".mr2hub-write-{Guid.NewGuid():N}.tmp");
+            await File.WriteAllTextAsync(probePath, string.Empty);
+            File.Delete(probePath);
+
+            InstallHubUpdateButton.IsEnabled = false;
+            HubUpdateDetailsText.Text = $"MR2 Hub {manifest.Version} 다운로드 및 무결성 확인 중...";
+            downloadedPath = Path.Combine(targetDirectory, $".MR2Hub-{manifest.Version}-{Guid.NewGuid():N}.update");
+            await _hubUpdateService.DownloadAndVerifyAsync(manifest, downloadedPath);
+
+            updaterPath = HubUpdateService.CreateUpdaterScript(downloadedPath, targetPath, Environment.ProcessId);
+            HubUpdateService.StartUpdater(updaterPath, targetPath);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            InstallHubUpdateButton.IsEnabled = true;
+            HubUpdateDetailsText.Text = $"업데이트를 적용하지 못했습니다. 기존 허브는 그대로 유지됩니다. ({ex.Message})";
+            MessageBox.Show(this, ex.Message, "MR2 Hub 업데이트 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (downloadedPath is not null) try { File.Delete(downloadedPath); } catch { }
+            if (updaterPath is not null) try { File.Delete(updaterPath); } catch { }
         }
     }
 

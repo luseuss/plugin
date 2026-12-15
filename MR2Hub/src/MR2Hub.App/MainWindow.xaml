@@ -67,6 +67,17 @@
                     </StackPanel>
                 </Grid>
 
+                <Border x:Name="HubUpdateBanner" Background="#E3F4F1" BorderBrush="#B9E5DE" BorderThickness="1" CornerRadius="10" Padding="13,11" Margin="0,0,0,16" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="허브 업데이트" Foreground="#116B66" FontSize="12" FontWeight="Bold" />
+                            <TextBlock x:Name="HubUpdateDetailsText" Text="새 버전 확인 중" Foreground="#42615E" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button x:Name="InstallHubUpdateButton" Grid.Column="1" Content="허브 업데이트 설치" Click="InstallHubUpdate_Click" MinWidth="144" Margin="14,0,0,0" />
+                    </Grid>
+                </Border>
+
                 <Border Background="#162434" CornerRadius="15" Padding="23" Margin="0,0,0,19">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

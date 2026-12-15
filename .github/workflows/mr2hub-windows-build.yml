@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -27,24 +27,55 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build WPF application
-        run: dotnet build .\\MR2Hub\\MR2Hub.sln --configuration Release
+        run: dotnet build .\MR2Hub\MR2Hub.sln --configuration Release
 
       - name: Publish self-contained single-file Windows app
-        run: dotnet publish .\\MR2Hub\\src\\MR2Hub.App\\MR2Hub.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false --output .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64
+        run: dotnet publish .\MR2Hub\src\MR2Hub.App\MR2Hub.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false --output .\artifacts\MR2Hub
 
-      - name: Verify single-file output
+      - name: Verify and prepare update manifest
         shell: pwsh
         run: |
-          $output = ".\\artifacts\\MR2Hub-v0.1.0-preview-win-x64"
-          $files = @(Get-ChildItem -Path $output -File)
+          $exe = Resolve-Path ".\artifacts\MR2Hub\MR2Hub.exe"
+          $files = @(Get-ChildItem -Path ".\artifacts\MR2Hub" -File)
           if ($files.Count -ne 1 -or $files[0].Name -ne "MR2Hub.exe") {
             throw "Expected only MR2Hub.exe in the self-contained publish output."
           }
 
-      - name: Upload single-file preview
+          [xml]$project = Get-Content ".\MR2Hub\src\MR2Hub.App\MR2Hub.App.csproj"
+          $version = $project.Project.PropertyGroup.Version | Select-Object -First 1
+          if (-not $version) { throw "Version is missing from MR2Hub.App.csproj." }
+          $tag = "mr2hub-preview-$env:GITHUB_RUN_NUMBER-$env:GITHUB_RUN_ATTEMPT"
+          $hash = (Get-FileHash $exe.Path -Algorithm SHA256).Hash.ToLowerInvariant()
+          $manifest = [ordered]@{
+            version = $version
+            tagName = $tag
+            downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/MR2Hub.exe"
+            sha256 = $hash
+            changelog = "MR2 Hub $version 프리뷰 업데이트"
+          }
+          $manifest | ConvertTo-Json -Depth 3 | Set-Content ".\artifacts\latest.json" -Encoding utf8
+          "MR2HUB_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "MR2HUB_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MR2Hub-v0.1.0-preview-win-x64-single-exe
-          path: .\\artifacts\\MR2Hub-v0.1.0-preview-win-x64\\MR2Hub.exe
+          name: MR2Hub-v${{ github.run_number }}-win-x64-single-exe
+          path: .\artifacts\MR2Hub\MR2Hub.exe
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish preview update for the Hub
+        if: github.event_name != 'pull_request' && github.ref_name == 'codex/mr2-hub-v0.1'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:MR2HUB_TAG `
+            ".\artifacts\MR2Hub\MR2Hub.exe#MR2Hub.exe" `
+            ".\artifacts\latest.json#latest.json" `
+            --repo $env:GITHUB_REPOSITORY `
+            --target $env:GITHUB_SHA `
+            --prerelease `
+            --title "MR2 Hub $env:MR2HUB_VERSION Preview" `
+            --notes "MR2 Hub 프리뷰 업데이트입니다. 앱에서 업데이트를 확인하고 SHA-256 검증 뒤 적용할 수 있습니다."
