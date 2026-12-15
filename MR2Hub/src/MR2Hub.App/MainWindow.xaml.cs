@@ -108,7 +108,10 @@ public partial class MainWindow : Window
     }
 
     private async void RefreshCatalog_Click(object sender, RoutedEventArgs e)
-        => await RefreshCatalogAsync(showMessage: true);
+    {
+        await CheckHubUpdateAsync();
+        await RefreshCatalogAsync(showMessage: true);
+    }
 
     private async Task RefreshCatalogAsync(bool showMessage)
     {
