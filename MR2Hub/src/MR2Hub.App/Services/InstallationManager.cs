@@ -10,6 +10,7 @@ public sealed class InstallationManager
 {
     private readonly string _dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MR2Hub");
     private readonly PackageInspector _inspector = new();
+    private readonly AeDiscoveryService _aeDiscovery = new();
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
     private string RecordsPath => Path.Combine(_dataRoot, "installed.json");
     private string BackupRoot => Path.Combine(_dataRoot, "backups");
@@ -24,25 +25,45 @@ public sealed class InstallationManager
 
     public string GetTargetPath(PluginPackage package)
     {
-        if (!string.Equals(package.InstallTarget, "cep-extension", StringComparison.OrdinalIgnoreCase))
-            throw new NotSupportedException($"v0.1 설치기는 현재 cep-extension만 지원합니다. 패키지 대상: {package.InstallTarget}");
         if (string.IsNullOrWhiteSpace(package.Id) || Path.GetFileName(package.Id) != package.Id)
             throw new InvalidDataException("플러그인 ID를 설치 폴더명으로 사용할 수 없습니다.");
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        return Path.GetFullPath(Path.Combine(appData, "Adobe", "CEP", "extensions", package.Id));
+
+        if (string.Equals(package.InstallTarget, "cep-extension", StringComparison.OrdinalIgnoreCase))
+        {
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            return Path.GetFullPath(Path.Combine(appData, "Adobe", "CEP", "extensions", package.Id));
+        }
+
+        if (string.Equals(package.InstallTarget, "ae-native-effect", StringComparison.OrdinalIgnoreCase))
+        {
+            var installation = _aeDiscovery.FindCompatibleNativeEffectInstallations(package).FirstOrDefault()
+                ?? throw new InvalidOperationException("호환되는 After Effects의 앱별 Plug-ins 폴더를 찾지 못했습니다.");
+            return Path.GetFullPath(Path.Combine(installation.PluginInstallPath!, "MR2", SafeSegment(package.Id)));
+        }
+
+        throw new NotSupportedException($"지원하지 않는 설치 대상입니다: {package.InstallTarget}");
     }
 
     public async Task<InstalledPackageRecord> InstallAsync(PluginPackage package)
     {
-        var destination = GetTargetPath(package);
         var current = _inspector.Inspect(package.ArchivePath);
         if (current.Id != package.Id || current.Version != package.Version || current.InstallTarget != package.InstallTarget)
             throw new InvalidDataException("가져온 뒤 ZIP 내용이 달라졌습니다. 다시 가져와 검사하세요.");
 
         using var installLock = AcquireLock(package.Id);
-        var compatibilityIssue = new AeDiscoveryService().GetCompatibilityIssue(current);
+        var compatibilityIssue = _aeDiscovery.GetCompatibilityIssue(current);
         if (compatibilityIssue is not null) throw new InvalidOperationException(compatibilityIssue);
         EnsureAfterEffectsClosed();
+
+        var existingRecords = (await LoadRecordsAsync()).ToList();
+        var previousRecord = existingRecords.FirstOrDefault(record => record.Id.Equals(current.Id, StringComparison.OrdinalIgnoreCase));
+        var destination = string.Equals(current.InstallTarget, "ae-native-effect", StringComparison.OrdinalIgnoreCase) &&
+                          previousRecord is not null &&
+                          string.Equals(previousRecord.InstallTarget, current.InstallTarget, StringComparison.OrdinalIgnoreCase) &&
+                          IsOwnedNativeTargetPath(previousRecord.Id, previousRecord.TargetPath)
+            ? previousRecord.TargetPath
+            : GetTargetPath(current);
+
         var parent = Path.GetDirectoryName(destination)!;
         Directory.CreateDirectory(parent);
         var operationId = Guid.NewGuid().ToString("N");
@@ -58,7 +79,6 @@ public sealed class InstallationManager
             if (files.Count == 0) throw new InvalidDataException("설치할 파일이 없습니다.");
             EnsureAfterEffectsClosed();
 
-            var existingRecords = (await LoadRecordsAsync()).ToList();
             if (Directory.Exists(destination))
                 CopyDirectoryWithoutReparsePoints(destination, backup);
             else
@@ -80,8 +100,9 @@ public sealed class InstallationManager
                 movedNew = true;
                 var record = new InstalledPackageRecord
                 {
-                    Id = package.Id,
-                    Version = package.Version,
+                    Id = current.Id,
+                    Version = current.Version,
+                    InstallTarget = current.InstallTarget,
                     TargetPath = destination,
                     BackupPath = backup,
                     Files = files,
@@ -115,18 +136,32 @@ public sealed class InstallationManager
         var records = (await LoadRecordsAsync()).ToList();
         var record = records.FirstOrDefault(p => p.Id == packageId)
             ?? throw new InvalidOperationException("MR2 Hub 설치 기록이 없습니다.");
-        var destination = GetTargetPath(new PluginPackage
+        string destination;
+        if (string.Equals(record.InstallTarget, "cep-extension", StringComparison.OrdinalIgnoreCase))
         {
-            Id = record.Id,
-            Name = record.Id,
-            Version = record.Version,
-            HostRange = string.Empty,
-            InstallTarget = "cep-extension",
-            Status = "installed",
-            ArchivePath = string.Empty
-        });
-        if (!PathEquals(destination, record.TargetPath))
-            throw new InvalidOperationException("설치 기록의 대상 경로가 허용 경로와 달라 제거를 중단했습니다.");
+            destination = GetTargetPath(new PluginPackage
+            {
+                Id = record.Id,
+                Name = record.Id,
+                Version = record.Version,
+                HostRange = string.Empty,
+                InstallTarget = record.InstallTarget,
+                Status = "installed",
+                ArchivePath = string.Empty
+            });
+            if (!PathEquals(destination, record.TargetPath))
+                throw new InvalidOperationException("설치 기록의 대상 경로가 허용 경로와 달라 제거를 중단했습니다.");
+        }
+        else if (string.Equals(record.InstallTarget, "ae-native-effect", StringComparison.OrdinalIgnoreCase))
+        {
+            destination = Path.GetFullPath(record.TargetPath);
+            if (!IsOwnedNativeTargetPath(record.Id, destination))
+                throw new InvalidOperationException("네이티브 효과의 설치 경로를 AE Plug-ins 경로와 대조할 수 없어 제거를 중단했습니다.");
+        }
+        else
+        {
+            throw new NotSupportedException($"설치 기록의 제거 대상은 지원하지 않습니다: {record.InstallTarget}");
+        }
         if (!Directory.Exists(destination))
             throw new DirectoryNotFoundException("설치 대상 폴더가 없습니다. 설치 기록은 유지했습니다.");
 
@@ -146,6 +181,23 @@ public sealed class InstallationManager
         }
         TryDeleteDirectory(moved);
         return backup;
+    }
+
+    private bool IsOwnedNativeTargetPath(string packageId, string targetPath)
+    {
+        var normalized = Path.GetFullPath(targetPath);
+        if (!string.Equals(Path.GetFileName(normalized), SafeSegment(packageId), StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var mr2Folder = Path.GetDirectoryName(normalized);
+        if (mr2Folder is null || !string.Equals(Path.GetFileName(mr2Folder), "MR2", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var pluginRoot = Path.GetDirectoryName(mr2Folder);
+        if (pluginRoot is null) return false;
+
+        return _aeDiscovery.FindInstallations().Any(installation =>
+            !string.IsNullOrWhiteSpace(installation.PluginInstallPath) &&
+            PathEquals(installation.PluginInstallPath!, pluginRoot));
     }
 
     private static List<InstalledFileRecord> ExtractPayload(PluginPackage package, string stage)

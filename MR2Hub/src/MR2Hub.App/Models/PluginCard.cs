@@ -8,6 +8,7 @@ public sealed class PluginCard
     public required string Description { get; init; }
     public required string Category { get; init; }
     public required string HostRange { get; init; }
+    public required string InstallTarget { get; init; }
     public required string Changelog { get; init; }
     public required bool IsRemote { get; init; }
     public string PackageUrl { get; init; } = string.Empty;

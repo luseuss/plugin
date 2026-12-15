@@ -53,6 +53,8 @@ public sealed class PackageCatalog
             Name = inspected.Name,
             Version = inspected.Version,
             HostRange = inspected.HostRange,
+            HostMinimumVersion = inspected.HostMinimumVersion,
+            HostMaximumVersion = inspected.HostMaximumVersion,
             InstallTarget = inspected.InstallTarget,
             Status = inspected.Status,
             ArchivePath = destination,

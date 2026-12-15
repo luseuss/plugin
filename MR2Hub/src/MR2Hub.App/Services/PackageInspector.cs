@@ -14,7 +14,7 @@ public sealed class PackageInspector
     private static readonly Regex IdPattern = new("^mr2\\.[a-z0-9][a-z0-9.-]{1,80}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly HashSet<string> AllowedTargets = new(StringComparer.OrdinalIgnoreCase)
     {
-        "cep-extension", "scriptui-panel", "ae-scripts"
+        "cep-extension", "scriptui-panel", "ae-scripts", "ae-native-effect"
     };
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
@@ -135,6 +135,16 @@ public sealed class PackageInspector
         {
             if (string.IsNullOrWhiteSpace(file.Source) || string.IsNullOrWhiteSpace(file.Target)) throw new InvalidDataException("파일 source/target 경로가 비었습니다.");
             if (file.Sha256 is null || !Regex.IsMatch(file.Sha256, "^[A-Fa-f0-9]{64}$", RegexOptions.CultureInvariant)) throw new InvalidDataException("SHA-256은 64자리 16진수여야 합니다.");
+        }
+        if (string.Equals(manifest.InstallTarget, "ae-native-effect", StringComparison.OrdinalIgnoreCase))
+        {
+            if (manifest.Files.Count != 1)
+                throw new InvalidDataException("네이티브 AE 효과 패키지는 .aex 파일 하나만 포함해야 합니다.");
+            var nativeFile = manifest.Files[0];
+            if (!string.Equals(Path.GetExtension(nativeFile.Source), ".aex", StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(Path.GetExtension(nativeFile.Target), ".aex", StringComparison.OrdinalIgnoreCase) ||
+                nativeFile.Target!.Contains('/') || nativeFile.Target.Contains('\\'))
+                throw new InvalidDataException("네이티브 효과 패키지는 루트에 .aex 파일 하나만 설치할 수 있습니다.");
         }
     }
 

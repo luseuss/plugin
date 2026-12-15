@@ -164,6 +164,7 @@ public partial class MainWindow : Window
                 Description = remote.Description,
                 Category = remote.Category,
                 HostRange = remote.HostRange,
+                InstallTarget = remote.InstallTarget,
                 Changelog = remote.Changelog,
                 IsRemote = true,
                 PackageUrl = remote.PackageUrl,
@@ -196,6 +197,7 @@ public partial class MainWindow : Window
             Description = "로컬 보관함 또는 설치 기록에 있는 MR2 패키지입니다.",
             Category = "내 라이브러리",
             HostRange = hostRange,
+            InstallTarget = cached?.InstallTarget ?? installed?.InstallTarget ?? "cep-extension",
             Changelog = string.Empty,
             IsRemote = false,
             CachedPackage = cached,
@@ -253,7 +255,10 @@ public partial class MainWindow : Window
             var compatibilityIssue = _aeDiscovery.GetCompatibilityIssue(inspected);
             if (compatibilityIssue is not null) throw new InvalidOperationException(compatibilityIssue);
             var target = _installationManager.GetTargetPath(package);
-            var prompt = $"{package.Name} {package.Version}을(를) 설치합니다.\n\n대상 폴더: {target}\n\n기존 설치 폴더는 백업한 뒤 MR2 전용 폴더만 교체합니다. CEP 보안 설정은 변경하지 않습니다.\n\n계속할까요?";
+            var permissionNote = package.InstallTarget.Equals("ae-native-effect", StringComparison.OrdinalIgnoreCase)
+                ? "\n\nAfter Effects 플러그인 폴더에 쓰기 권한이 필요합니다. 권한 오류가 나면 MR2 Hub를 관리자 권한으로 다시 실행하세요."
+                : string.Empty;
+            var prompt = $"{package.Name} {package.Version}을(를) 설치합니다.\n\n대상 폴더: {target}\n\n기존 설치 폴더는 백업한 뒤 MR2 전용 폴더만 교체합니다. CEP 보안 설정은 변경하지 않습니다.{permissionNote}\n\n계속할까요?";
             if (MessageBox.Show(this, prompt, "MR2 플러그인 설치", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             StatusText.Text = "AE 실행 여부를 확인하고 플러그인을 설치하는 중...";
             var record = await _installationManager.InstallAsync(package);
@@ -297,7 +302,7 @@ public partial class MainWindow : Window
         Name = card.Name,
         Version = card.Version,
         HostRange = card.HostRange,
-        InstallTarget = "cep-extension",
+        InstallTarget = card.InstallTarget,
         Status = card.StatusLabel,
         ArchivePath = card.CachedPackage?.ArchivePath ?? string.Empty,
         ImportedAtUtc = DateTime.UtcNow

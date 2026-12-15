@@ -8,6 +8,7 @@ public sealed class AeInstallation
 {
     public required string VersionLabel { get; init; }
     public required string ExecutablePath { get; init; }
+    public string? PluginInstallPath { get; init; }
     public Version? HostVersion { get; init; }
 }
 
@@ -41,7 +42,8 @@ public sealed class AeDiscoveryService
                     {
                         VersionLabel = $"AE {subName}",
                         ExecutablePath = exe,
-                        HostVersion = ParseAeVersion(subName)
+                        HostVersion = ParseAeVersion(subName),
+                        PluginInstallPath = ReadPluginInstallPath(key, candidate)
                     };
                 }
             }
@@ -49,25 +51,61 @@ public sealed class AeDiscoveryService
             catch (IOException) { }
         }
 
-        foreach (var programFiles in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) }.Where(p => !string.IsNullOrWhiteSpace(p)))
+        foreach (var programFiles in new[]
+                 {
+                     Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                     Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)
+                 }.Where(p => !string.IsNullOrWhiteSpace(p)))
         {
             var adobeFolder = Path.Combine(programFiles, "Adobe");
             if (!Directory.Exists(adobeFolder)) continue;
             foreach (var directory in Directory.EnumerateDirectories(adobeFolder, "Adobe After Effects*"))
             {
-                var exe = Path.Combine(directory, "AfterFX.exe");
-                if (!File.Exists(exe)) continue;
-                var label = Path.GetFileName(directory).Replace("Adobe After Effects", "AE", StringComparison.OrdinalIgnoreCase).Trim();
+                var exe = new[]
+                {
+                    Path.Combine(directory, "AfterFX.exe"),
+                    Path.Combine(directory, "Support Files", "AfterFX.exe")
+                }.FirstOrDefault(File.Exists);
+                if (exe is null) continue;
+
+                var version = ParseAeVersion(directory);
+                var label = version is null ? Path.GetFileName(directory) : $"AE {version}";
+                string? pluginPath = Path.Combine(Path.GetDirectoryName(exe)!, "Plug-ins");
+                if (!Directory.Exists(pluginPath)) pluginPath = null;
+                if (found.TryGetValue(exe, out var registered) && !string.IsNullOrWhiteSpace(registered.PluginInstallPath))
+                    pluginPath = registered.PluginInstallPath;
+
                 found[exe] = new AeInstallation
                 {
                     VersionLabel = label,
                     ExecutablePath = exe,
-                    HostVersion = ParseAeVersion(directory)
+                    HostVersion = version,
+                    PluginInstallPath = pluginPath
                 };
             }
         }
 
-        return found.Values.OrderByDescending(v => v.VersionLabel, StringComparer.OrdinalIgnoreCase).ToArray();
+        return found.Values.OrderByDescending(v => v.HostVersion).ThenBy(v => v.VersionLabel, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    public IReadOnlyList<AeInstallation> FindCompatibleNativeEffectInstallations(
+        PluginPackage package,
+        IReadOnlyList<AeInstallation>? installations = null)
+    {
+        if (!Version.TryParse(package.HostMinimumVersion, out var minimum)) return [];
+        Version? maximum = null;
+        if (!string.IsNullOrWhiteSpace(package.HostMaximumVersion) &&
+            !Version.TryParse(package.HostMaximumVersion, out maximum)) return [];
+
+        var detected = installations ?? FindInstallations();
+        return detected
+            .Where(item => item.HostVersion is not null &&
+                item.HostVersion >= minimum &&
+                (maximum is null || item.HostVersion <= maximum) &&
+                !string.IsNullOrWhiteSpace(item.PluginInstallPath) &&
+                Directory.Exists(item.PluginInstallPath))
+            .OrderByDescending(item => item.HostVersion)
+            .ToArray();
     }
 
     public string? GetCompatibilityIssue(PluginPackage package, IReadOnlyList<AeInstallation>? installations = null)
@@ -81,6 +119,16 @@ public sealed class AeDiscoveryService
         var detected = installations ?? FindInstallations();
         if (detected.Count == 0)
             return "After Effects 설치 경로를 찾지 못해 호환성을 확인할 수 없습니다. AE 설치를 확인한 뒤 다시 시도하세요.";
+
+        if (string.Equals(package.InstallTarget, "ae-native-effect", StringComparison.OrdinalIgnoreCase))
+        {
+            if (FindCompatibleNativeEffectInstallations(package, detected).Count == 0)
+            {
+                var range = maximum is null ? $"AE {minimum} 이상" : $"AE {minimum} ~ {maximum}";
+                return $"네이티브 효과를 설치할 수 있는 AE가 없습니다. 호환 범위({range})와 AE의 앱별 Plug-ins 경로 감지를 확인하세요.";
+            }
+            return null;
+        }
 
         var unknown = detected.Where(item => item.HostVersion is null).ToArray();
         if (unknown.Length > 0)
@@ -112,5 +160,15 @@ public sealed class AeDiscoveryService
         foreach (var name in new[] { "InstallPath", "InstallDir", "ApplicationPath" })
             if (key.GetValue(name) is string path && Directory.Exists(path)) return path;
         return null;
+    }
+
+    private static string? ReadPluginInstallPath(RegistryKey? key, string applicationPath)
+    {
+        if (key?.GetValue("PluginInstallPath") is string registeredPath &&
+            Path.IsPathRooted(registeredPath) && Directory.Exists(registeredPath))
+            return Path.GetFullPath(registeredPath);
+
+        var adjacentPath = Path.Combine(applicationPath, "Plug-ins");
+        return Directory.Exists(adjacentPath) ? Path.GetFullPath(adjacentPath) : null;
     }
 }

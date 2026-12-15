@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.15.2",
-  "generatedUtc": "2026-12-15T00:00:00Z",
+  "catalogVersion": "2026.12.15.3",
+  "generatedUtc": "2026-12-15T09:30:00Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -14,6 +14,18 @@
       "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/dev/MR2-Shimmer-0.1.2.zip",
       "sha256": "31fbe06dfa61c4516cdbecbde55bde42547dd8f099292a2a32e59e772a452b67",
       "changelog": "MR2 Hub와 어울리는 플러그인 패널 디자인, 서버 업데이트 카탈로그 연결"
+    },
+    {
+      "id": "mr2.shimmer.native",
+      "name": "MR2 Shimmer Native",
+      "version": "0.1.0",
+      "description": "After Effects 레이어에 직접 적용하는 네이티브 Shimmer 효과입니다.",
+      "category": "빛 효과",
+      "hostRange": "After Effects 26.0–27.99",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/native/MR2-Shimmer-Native-0.1.0.mr2",
+      "sha256": "0ae1a7af7f64a2fd9d3b5150bff2c38a85ff6b557b47f419af5fae24fa649eb6",
+      "changelog": "네이티브 .aex 효과를 MR2 Hub에서 설치·백업·제거할 수 있도록 연결"
     }
   ]
 }
