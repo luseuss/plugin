@@ -72,16 +72,13 @@ public sealed class HubUpdateService
         return destination;
     }
 
-    public static string CreateUpdaterScript(string sourcePath, string targetPath, int processId)
+    public static string CreateUpdaterScript(string targetPath)
     {
         var targetDirectory = Path.GetDirectoryName(targetPath)
             ?? throw new InvalidOperationException("허브 설치 폴더를 확인할 수 없습니다.");
         var scriptPath = Path.Combine(targetDirectory, $".mr2hub-update-{Guid.NewGuid():N}.cmd");
         var script = "@echo off\r\n" +
             "setlocal\r\n" +
-            $"set \"MR2_PID={processId}\"\r\n" +
-            $"set \"MR2_SOURCE={sourcePath}\"\r\n" +
-            $"set \"MR2_TARGET={targetPath}\"\r\n" +
             "set MR2_NEXT=%MR2_TARGET%.new\r\n" +
             "set MR2_BACKUP=%MR2_TARGET%.previous.exe\r\n" +
             "for /l %%i in (1,1,120) do (\r\n" +
@@ -104,7 +101,7 @@ public sealed class HubUpdateService
         return scriptPath;
     }
 
-    public static void StartUpdater(string scriptPath, string targetPath)
+    public static void StartUpdater(string scriptPath, string sourcePath, string targetPath, int processId)
     {
         var start = new ProcessStartInfo
         {
@@ -115,6 +112,9 @@ public sealed class HubUpdateService
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden
         };
+        start.Environment["MR2_PID"] = processId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        start.Environment["MR2_SOURCE"] = sourcePath;
+        start.Environment["MR2_TARGET"] = targetPath;
         if (Process.Start(start) is null)
             throw new InvalidOperationException("허브 업데이트 도우미를 시작하지 못했습니다.");
     }

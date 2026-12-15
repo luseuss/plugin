@@ -93,8 +93,8 @@ public partial class MainWindow : Window
             downloadedPath = Path.Combine(targetDirectory, $".MR2Hub-{manifest.Version}-{Guid.NewGuid():N}.update");
             await _hubUpdateService.DownloadAndVerifyAsync(manifest, downloadedPath);
 
-            updaterPath = HubUpdateService.CreateUpdaterScript(downloadedPath, targetPath, Environment.ProcessId);
-            HubUpdateService.StartUpdater(updaterPath, targetPath);
+            updaterPath = HubUpdateService.CreateUpdaterScript(targetPath);
+            HubUpdateService.StartUpdater(updaterPath, downloadedPath, targetPath, Environment.ProcessId);
             Application.Current.Shutdown();
         }
         catch (Exception ex)
