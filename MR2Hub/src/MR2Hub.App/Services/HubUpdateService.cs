@@ -115,7 +115,8 @@ public sealed class HubUpdateService
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden
         };
-        Process.Start(start) ?? throw new InvalidOperationException("허브 업데이트 도우미를 시작하지 못했습니다.");
+        if (Process.Start(start) is null)
+            throw new InvalidOperationException("허브 업데이트 도우미를 시작하지 못했습니다.");
     }
 
     private static bool IsValidVersion(string value) => Version.TryParse(value, out _);
