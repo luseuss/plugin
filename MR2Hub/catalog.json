@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "2026.12.15.1",
+  "generatedUtc": "2026-12-15T00:00:00Z",
+  "plugins": [
+    {
+      "id": "mr2.shimmer",
+      "name": "MR2 Shimmer",
+      "version": "0.1.1",
+      "description": "현재 컴포지션 위를 빛 띠가 한 번 지나가게 만드는 쉬머 효과입니다. 광량, 너비, 시간, 기울기를 조절합니다.",
+      "category": "빛 효과",
+      "hostRange": "After Effects 25–27",
+      "installTarget": "cep-extension",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/dev/MR2-Shimmer-0.1.1.zip",
+      "sha256": "275dfae94f84dce739e168ba310f48c88b45e255ffc5b13a3bcd321b925ac697",
+      "changelog": "CEP manifest 형식 수정, 업데이트 카탈로그 연결"
+    }
+  ]
+}

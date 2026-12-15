@@ -1,10 +1,7 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
-using System.Net.Http;
 using System.Security.Cryptography;
 using System.Windows;
-using Microsoft.Win32;
 using MR2Hub.Models;
 using MR2Hub.Services;
 
@@ -12,20 +9,19 @@ namespace MR2Hub;
 
 public partial class MainWindow : Window
 {
-    private readonly ObservableCollection<PluginPackage> _packages = [];
+    private readonly ObservableCollection<PluginCard> _packages = [];
     private readonly AeDiscoveryService _aeDiscovery = new();
     private readonly PackageInspector _packageInspector = new();
     private readonly PackageCatalog _catalog = new();
     private readonly InstallationManager _installationManager = new();
     private readonly OperationLogger _operationLogger = new();
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(45) };
-    private const string ShimmerPackageUrl = "https://raw.githubusercontent.com/luseuss/plugin/0c5e220434ea43eba88eac7269a18c60c52344d0/MR2Hub/packages/dev/MR2-Shimmer-0.1.1.zip";
-    private const string ShimmerPackageSha256 = "275dfae94f84dce739e168ba310f48c88b45e255ffc5b13a3bcd321b925ac697";
+    private readonly RemotePluginCatalogService _remoteCatalogService = new();
+    private List<RemotePluginEntry> _remotePlugins = [];
 
     public MainWindow()
     {
         InitializeComponent();
-        PackagesGrid.ItemsSource = _packages;
+        PackagesList.ItemsSource = _packages;
         Loaded += MainWindow_Loaded;
     }
 
@@ -37,11 +33,7 @@ public partial class MainWindow : Window
             AeInstallationsList.ItemsSource = installations;
             AeCountText.Text = installations.Count.ToString();
             AeEmptyText.Visibility = installations.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            var saved = await _catalog.LoadAsync();
-            var installed = await _installationManager.LoadRecordsAsync();
-            foreach (var package in saved)
-                _packages.Add(CopyWithStatus(package, installed.Any(p => p.Id == package.Id && p.Version == package.Version) ? "설치됨" : (installed.Any(p => p.Id == package.Id) ? "업데이트 가능" : package.Status)));
-            PackageCountText.Text = _packages.Count.ToString();
+            await RefreshCatalogAsync(showMessage: false);
         }
         catch (Exception ex)
         {
@@ -49,175 +41,198 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void RefreshCatalog_Click(object sender, RoutedEventArgs e)
+        => await RefreshCatalogAsync(showMessage: true);
 
-    private async void DownloadMr2Shimmer_Click(object sender, RoutedEventArgs e)
+    private async Task RefreshCatalogAsync(bool showMessage)
     {
+        RefreshCatalogButton.IsEnabled = false;
+        ServerStateText.Text = "서버 연결 중...";
+        SidebarServerText.Text = "연결 확인 중";
+        StatusText.Text = "GitHub 서버에서 플러그인 카탈로그를 확인하고 있습니다.";
         try
         {
-            StatusText.Text = "MR2 Shimmer 다운로드 중...";
-            var bytes = await Http.GetByteArrayAsync(ShimmerPackageUrl);
-            var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(hash), Convert.FromHexString(ShimmerPackageSha256)))
-                throw new InvalidDataException("다운로드한 MR2 Shimmer의 SHA-256이 일치하지 않습니다.");
-
-            var temp = Path.Combine(Path.GetTempPath(), $"MR2-Shimmer-{Guid.NewGuid():N}.zip");
-            await File.WriteAllBytesAsync(temp, bytes);
-            try
-            {
-                var package = await Task.Run(() => _packageInspector.Inspect(temp));
-                if (package.Id != "mr2.shimmer" || package.Version != "0.1.1")
-                    throw new InvalidDataException("MR2 Shimmer 패키지 ID 또는 버전이 예상과 다릅니다.");
-
-                var stored = await _catalog.ImportAsync(temp, package);
-                foreach (var oldPackage in _packages.Where(p => p.Id.Equals(stored.Id, StringComparison.OrdinalIgnoreCase)).ToList())
-                    _packages.Remove(oldPackage);
-                var installed = await _installationManager.LoadRecordsAsync();
-                _packages.Add(CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id && p.Version == stored.Version) ? "설치됨" : (installed.Any(p => p.Id == stored.Id) ? "업데이트 가능" : "다운로드됨")));
-                PackageCountText.Text = _packages.Count.ToString();
-                StatusText.Text = "다운로드 및 검사 완료 · MR2 Shimmer 0.1.1 · 플러그인이 보관함에 추가되었습니다.";
-                await TryWriteLogAsync("download-plugin", stored, "SUCCESS", "MR2 Shimmer package downloaded and validated.");
-            }
-            finally { try { File.Delete(temp); } catch { } }
+            var catalog = await _remoteCatalogService.GetCatalogAsync();
+            _remotePlugins = catalog.Plugins;
+            ServerStateText.Text = "서버에 연결됨";
+            SidebarServerText.Text = "온라인 · 동기화됨";
+            CatalogVersionText.Text = $"카탈로그 {catalog.CatalogVersion} · {catalog.GeneratedUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
+            PluginFeedText.Text = $"{catalog.Plugins.Count}개 플러그인 · GitHub 서버";
+            StatusText.Text = showMessage ? "서버에서 최신 플러그인 목록을 가져왔습니다." : "GitHub 서버 카탈로그와 동기화했습니다.";
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"MR2 Shimmer 다운로드 실패 · {ex.Message}";
-            MessageBox.Show(this, ex.Message, "MR2 Shimmer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            _remotePlugins = [];
+            ServerStateText.Text = "서버 연결 실패";
+            SidebarServerText.Text = "오프라인 · 로컬 모드";
+            CatalogVersionText.Text = "저장된 패키지를 표시합니다";
+            PluginFeedText.Text = "오프라인 카탈로그";
+            StatusText.Text = $"서버 연결 실패 · 저장된 패키지를 표시합니다. ({ex.Message})";
+        }
+        finally
+        {
+            RefreshCatalogButton.IsEnabled = true;
+            await RefreshPluginCardsAsync();
         }
     }
 
-    private async void ImportPackage_Click(object sender, RoutedEventArgs e)
+    private async Task RefreshPluginCardsAsync()
     {
-        var dialog = new OpenFileDialog
+        var cachedPackages = await _catalog.LoadAsync();
+        var installedPackages = await _installationManager.LoadRecordsAsync();
+        _packages.Clear();
+
+        var remoteIds = new HashSet<string>(_remotePlugins.Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
+        foreach (var remote in _remotePlugins)
         {
-            Title = "MR2 플러그인 ZIP 선택",
-            Filter = "플러그인 ZIP (*.zip)|*.zip",
-            CheckFileExists = true,
-            Multiselect = false
+            var cached = cachedPackages.FirstOrDefault(p => p.Id.Equals(remote.Id, StringComparison.OrdinalIgnoreCase) && p.Version == remote.Version);
+            var installed = installedPackages.FirstOrDefault(p => p.Id.Equals(remote.Id, StringComparison.OrdinalIgnoreCase));
+            _packages.Add(new PluginCard
+            {
+                Id = remote.Id,
+                Name = remote.Name,
+                Version = remote.Version,
+                Description = remote.Description,
+                Category = remote.Category,
+                HostRange = remote.HostRange,
+                Changelog = remote.Changelog,
+                IsRemote = true,
+                PackageUrl = remote.PackageUrl,
+                Sha256 = remote.Sha256,
+                CachedPackage = cached,
+                InstalledRecord = installed
+            });
+        }
+
+        foreach (var cached in cachedPackages.Where(p => !remoteIds.Contains(p.Id)))
+        {
+            var installed = installedPackages.FirstOrDefault(p => p.Id.Equals(cached.Id, StringComparison.OrdinalIgnoreCase));
+            _packages.Add(CreateLocalCard(cached.Id, cached.Name, cached.Version, cached.HostRange, cached, installed));
+        }
+
+        foreach (var installed in installedPackages.Where(p => !remoteIds.Contains(p.Id) && cachedPackages.All(c => !c.Id.Equals(p.Id, StringComparison.OrdinalIgnoreCase))))
+            _packages.Add(CreateLocalCard(installed.Id, installed.Id, installed.Version, "AE", null, installed));
+
+        PluginCountText.Text = _packages.Count.ToString();
+        UpdateCountText.Text = _packages.Count(p => p.IsUpdateAvailable).ToString();
+        EmptyPackagesText.Visibility = _packages.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static PluginCard CreateLocalCard(string id, string name, string version, string hostRange, PluginPackage? cached, InstalledPackageRecord? installed)
+        => new()
+        {
+            Id = id,
+            Name = name,
+            Version = version,
+            Description = "로컬 보관함 또는 설치 기록에 있는 MR2 패키지입니다.",
+            Category = "내 라이브러리",
+            HostRange = hostRange,
+            Changelog = string.Empty,
+            IsRemote = false,
+            CachedPackage = cached,
+            InstalledRecord = installed
         };
 
-        if (dialog.ShowDialog(this) != true)
-            return;
-
+    private async void DownloadOrUpdatePackage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: PluginCard card } || !card.IsRemote) return;
+        string? tempPath = null;
         try
         {
-            StatusText.Text = "ZIP manifest, 경로 및 SHA-256 검사 중...";
-            var package = await Task.Run(() => _packageInspector.Inspect(dialog.FileName));
-            var stored = await _catalog.ImportAsync(dialog.FileName, package);
-            foreach (var oldPackage in _packages.Where(p => p.Id.Equals(stored.Id, StringComparison.OrdinalIgnoreCase)).ToList())
-                _packages.Remove(oldPackage);
-            var installed = await _installationManager.LoadRecordsAsync();
-            stored = CopyWithStatus(stored, installed.Any(p => p.Id == stored.Id) ? "설치됨" : stored.Status);
-            _packages.Add(stored);
-            PackageCountText.Text = _packages.Count.ToString();
-            StatusText.Text = $"검사 통과 · {stored.Name} {stored.Version} · 로컬 패키지 보관함에 추가됨. 설치 대상: {stored.InstallTarget}";
-            if (!await TryWriteLogAsync("import", stored, "SUCCESS", "Package validated and added to the local catalog."))
-                StatusText.Text += " · 로그 파일 저장 실패";
+            StatusText.Text = $"{card.Name} {card.DisplayVersion} 패키지를 서버에서 받는 중...";
+            var bytes = await _remoteCatalogService.DownloadPackageAsync(card.PackageUrl);
+            var actualHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(actualHash), Convert.FromHexString(card.Sha256)))
+                throw new InvalidDataException("다운로드한 패키지의 SHA-256이 서버 카탈로그와 일치하지 않습니다.");
+
+            tempPath = Path.Combine(Path.GetTempPath(), $"MR2-{Guid.NewGuid():N}.zip");
+            await File.WriteAllBytesAsync(tempPath, bytes);
+            var inspected = await Task.Run(() => _packageInspector.Inspect(tempPath));
+            if (!inspected.Id.Equals(card.Id, StringComparison.OrdinalIgnoreCase) || inspected.Version != card.Version)
+                throw new InvalidDataException("패키지 ID 또는 버전이 서버 카탈로그와 일치하지 않습니다.");
+
+            var stored = await _catalog.ImportAsync(tempPath, inspected);
+            await RefreshPluginCardsAsync();
+            StatusText.Text = $"다운로드 완료 · {stored.Name} {stored.Version} · 이전 패키지 ZIP을 정리했습니다.";
+            await TryWriteLogAsync("download", stored, "SUCCESS", "Verified package downloaded from the remote catalog.");
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"패키지 검사 실패 · {ex.Message}";
-            try { await _operationLogger.WriteAsync("import", new PluginPackage { Id = "mr2.unknown", Name = "Unknown package", Version = "0.0.0", HostRange = string.Empty, InstallTarget = string.Empty, Status = "failed", ArchivePath = dialog.FileName }, "FAILED", ex.Message); } catch { }
-            MessageBox.Show(this, ex.Message, "MR2 패키지 검사 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusText.Text = $"다운로드 실패 · {ex.Message}";
+            MessageBox.Show(this, ex.Message, "MR2 패키지 다운로드", MessageBoxButton.OK, MessageBoxImage.Warning);
+            try { await _operationLogger.WriteAsync("download", ToPackage(card), "FAILED", ex.Message); } catch { }
+        }
+        finally
+        {
+            if (tempPath is not null) try { File.Delete(tempPath); } catch { }
         }
     }
 
-    private void InstallPackage_Click(object sender, RoutedEventArgs e)
+    private async void InstallPackage_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { Tag: PluginPackage package })
+        if (sender is not FrameworkElement { Tag: PluginCard card }) return;
+        if (card.CachedPackage is null || !card.IsDownloaded)
         {
-            PackagesGrid.SelectedItem = package;
-            InstallSelected_Click(sender, e);
-        }
-    }
-
-    private void RemovePackage_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: PluginPackage package })
-        {
-            PackagesGrid.SelectedItem = package;
-            RemoveSelected_Click(sender, e);
-        }
-    }
-
-    private async void InstallSelected_Click(object sender, RoutedEventArgs e)
-    {
-        if (PackagesGrid.SelectedItem is not PluginPackage package)
-        {
-            MessageBox.Show(this, "먼저 설치할 MR2 패키지를 선택하세요.", "MR2 Plugin Hub", MessageBoxButton.OK, MessageBoxImage.Information);
+            StatusText.Text = "먼저 서버에서 최신 플러그인 패키지를 받아 주세요.";
             return;
         }
+        var package = card.CachedPackage!;
+
         try
         {
             var inspected = await Task.Run(() => _packageInspector.Inspect(package.ArchivePath));
             var compatibilityIssue = _aeDiscovery.GetCompatibilityIssue(inspected);
             if (compatibilityIssue is not null) throw new InvalidOperationException(compatibilityIssue);
-
             var target = _installationManager.GetTargetPath(package);
-            var prompt = $"{package.Name} {package.Version}을(를) 설치합니다.\n\n대상 폴더: {target}\n\n기존 폴더가 있으면 MR2 Hub 백업에 복사한 뒤 해당 MR2 전용 폴더만 교체합니다. After Effects와 CEP 보안 설정은 변경하지 않습니다.\n\n계속할까요?";
-            if (MessageBox.Show(this, prompt, "설치 확인", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-            StatusText.Text = "AE 실행 여부를 확인하고 패키지를 설치하는 중...";
+            var prompt = $"{package.Name} {package.Version}을(를) 설치합니다.\n\n대상 폴더: {target}\n\n기존 설치 폴더는 백업한 뒤 MR2 전용 폴더만 교체합니다. CEP 보안 설정은 변경하지 않습니다.\n\n계속할까요?";
+            if (MessageBox.Show(this, prompt, "MR2 플러그인 설치", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            StatusText.Text = "AE 실행 여부를 확인하고 플러그인을 설치하는 중...";
             var record = await _installationManager.InstallAsync(package);
-            ReplacePackage(package, "설치됨");
+            await RefreshPluginCardsAsync();
             StatusText.Text = $"설치 완료 · {package.Name} {record.Version} · 백업: {record.BackupPath}";
-            if (!await TryWriteLogAsync("install", package, "SUCCESS", "Package installed.", record.TargetPath, record.BackupPath))
-                StatusText.Text += " · 로그 파일 저장 실패";
+            await TryWriteLogAsync("install", package, "SUCCESS", "Package installed.", record.TargetPath, record.BackupPath);
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"설치 중단 · {ex.Message}";
+            StatusText.Text = $"설치 실패 · {ex.Message}";
             try { await _operationLogger.WriteAsync("install", package, "FAILED", ex.Message); } catch { }
-            MessageBox.Show(this, ex.Message, "설치 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, "MR2 플러그인 설치", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private async void RemoveSelected_Click(object sender, RoutedEventArgs e)
+    private async void RemovePackage_Click(object sender, RoutedEventArgs e)
     {
-        if (PackagesGrid.SelectedItem is not PluginPackage package)
-        {
-            MessageBox.Show(this, "먼저 제거할 MR2 패키지를 선택하세요.", "MR2 Plugin Hub", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
+        if (sender is not FrameworkElement { Tag: PluginCard card } || card.InstalledRecord is null) return;
         try
         {
-            var record = (await _installationManager.LoadRecordsAsync()).FirstOrDefault(p => p.Id == package.Id);
-            if (record is null) throw new InvalidOperationException("MR2 Hub 설치 기록이 없습니다.");
-            var prompt = $"{package.Name}을(를) 제거합니다.\n\n제거한 폴더는 복구할 수 있도록 MR2 Hub 백업에 보관합니다.\n대상: {record.TargetPath}\n\n계속할까요?";
-            if (MessageBox.Show(this, prompt, "제거 확인", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-            StatusText.Text = "AE 실행 여부를 확인하고 패키지를 제거하는 중...";
-            var backup = await _installationManager.UninstallAsync(package.Id);
-            ReplacePackage(package, "검사 통과");
-            StatusText.Text = $"제거 완료 · 백업 보관: {backup}";
-            if (!await TryWriteLogAsync("uninstall", package, "SUCCESS", "Package removed and retained in the backup folder.", record.TargetPath, backup))
-                StatusText.Text += " · 로그 파일 저장 실패";
+            var record = card.InstalledRecord;
+            var prompt = $"{card.Name}을(를) 제거합니다.\n\n제거한 MR2 전용 폴더는 백업으로 보관합니다.\n대상: {record.TargetPath}\n\n계속할까요?";
+            if (MessageBox.Show(this, prompt, "MR2 플러그인 제거", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            StatusText.Text = "AE 실행 여부를 확인하고 플러그인을 제거하는 중...";
+            var backup = await _installationManager.UninstallAsync(card.Id);
+            await RefreshPluginCardsAsync();
+            StatusText.Text = $"제거 완료 · 설치 백업 보관: {backup}";
+            if (card.CachedPackage is not null)
+                await TryWriteLogAsync("uninstall", card.CachedPackage, "SUCCESS", "Package removed; installation backup retained.", record.TargetPath, backup);
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"제거 중단 · {ex.Message}";
-            try { await _operationLogger.WriteAsync("uninstall", package, "FAILED", ex.Message); } catch { }
-            MessageBox.Show(this, ex.Message, "제거 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusText.Text = $"제거 실패 · {ex.Message}";
+            MessageBox.Show(this, ex.Message, "MR2 플러그인 제거", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private static PluginPackage CopyWithStatus(PluginPackage package, string status) => new()
+    private static PluginPackage ToPackage(PluginCard card) => new()
     {
-        Id = package.Id,
-        Name = package.Name,
-        Version = package.Version,
-        HostRange = package.HostRange,
-        HostMinimumVersion = package.HostMinimumVersion,
-        HostMaximumVersion = package.HostMaximumVersion,
-        InstallTarget = package.InstallTarget,
-        Status = status,
-        ArchivePath = package.ArchivePath,
-        ImportedAtUtc = package.ImportedAtUtc
+        Id = card.Id,
+        Name = card.Name,
+        Version = card.Version,
+        HostRange = card.HostRange,
+        InstallTarget = "cep-extension",
+        Status = card.StatusLabel,
+        ArchivePath = card.CachedPackage?.ArchivePath ?? string.Empty,
+        ImportedAtUtc = DateTime.UtcNow
     };
-
-    private void ReplacePackage(PluginPackage package, string status)
-    {
-        var index = _packages.IndexOf(package);
-        if (index >= 0) _packages[index] = CopyWithStatus(package, status);
-    }
 
     private async Task<bool> TryWriteLogAsync(string operation, PluginPackage package, string result, string message, string? target = null, string? backup = null)
     {
