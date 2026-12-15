@@ -13,7 +13,7 @@ Windows WPF application for discovering, downloading, installing, updating, and 
 
 See `docs/remote-catalog-v1.md` for the feed format and publishing steps.
 
-The current feeds use GitHub as a no-cost host. Plug-in updates use the public repository branch. Hub previews are published as GitHub pre-releases by the Windows build workflow; the Hub reads their `latest.json` and executable assets through the GitHub Releases API. The self-updater only replaces the running MR2 Hub executable in its current folder and does not require administrator access. Keep the Hub in a writable folder such as Downloads or a user-owned applications folder.
+The current feeds use GitHub as a no-cost host. Plug-in updates use the public repository branch. Hub previews are published as GitHub pre-releases by the Windows build workflow; the Hub reads their `latest.json` and executable assets through the GitHub Releases API. The self-updater only replaces the running MR2 Hub executable in its current folder and does not require administrator access. Keep the Hub in a writable folder such as Downloads or a user-owned applications folder. Update paths are passed through Unicode-aware process environment values so Korean Windows account and folder names remain supported.
 
 ## Safety and installation
 
