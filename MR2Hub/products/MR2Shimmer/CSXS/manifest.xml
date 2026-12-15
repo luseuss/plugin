@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   ExtensionBundleId="com.mr2.shimmer"
-  ExtensionBundleVersion="0.1.1"
+  ExtensionBundleVersion="0.1.2"
   ExtensionBundleName="MR2 Shimmer"
   Version="7.0">
   <ExtensionList>
-    <Extension Id="com.mr2.shimmer.panel" Version="0.1.1" />
+    <Extension Id="com.mr2.shimmer.panel" Version="0.1.2" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

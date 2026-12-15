@@ -16,7 +16,7 @@ function mr2ShimmerApply(strength, bandWidth, duration, angle) {
     try {
         var layer = comp.layers.addShape();
         layer.name = "MR2 Shimmer";
-        layer.comment = "MR2_SHIMMER:0.1.1";
+        layer.comment = "MR2_SHIMMER:0.1.2";
         layer.inPoint = start;
         layer.outPoint = end;
         layer.blendingMode = BlendingMode.ADD;

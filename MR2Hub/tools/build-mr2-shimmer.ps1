@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $sourceRoot = Join-Path $PSScriptRoot "..\products\MR2Shimmer"
 $workRoot = Join-Path $env:TEMP ("MR2-Shimmer-" + [Guid]::NewGuid().ToString("N"))
 $extensionRoot = Join-Path $workRoot "extension"
-$zxpPath = Join-Path $workRoot "MR2-Shimmer-0.1.1.zxp"
+$zxpPath = Join-Path $workRoot "MR2-Shimmer-0.1.2.zxp"
 $certPath = Join-Path $workRoot "mr2-shimmer-signing.p12"
 $expandedRoot = Join-Path $workRoot "signed-extension"
 $packageRoot = Join-Path $workRoot "package"
@@ -61,7 +61,7 @@ try {
         schemaVersion = 1
         id = "mr2.shimmer"
         name = "MR2 Shimmer"
-        version = "0.1.1"
+        version = "0.1.2"
         host = [PSCustomObject]@{ application = "Adobe After Effects"; minimumVersion = "25.0"; maximumVersion = "27.99" }
         installTarget = "cep-extension"
         payloadRoot = "payload"

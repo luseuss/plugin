@@ -6,44 +6,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MR2 Shimmer</title>
   <style>
-    :root { color-scheme: dark; font: 13px "Segoe UI", "Malgun Gothic", sans-serif; }
+    :root { color-scheme: dark; font: 12px "Segoe UI", "Malgun Gothic", sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 18px; color: #e9edf4; background: #171a20; }
-    header { margin-bottom: 18px; }
-    .brand { color: #8ac7ff; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; }
-    h1 { margin: 5px 0 4px; font-size: 22px; }
-    .sub { color: #a9b2c0; line-height: 1.5; }
-    .card { padding: 14px; margin: 12px 0; border: 1px solid #343b46; border-radius: 9px; background: #20252d; }
-    label { display: flex; justify-content: space-between; margin: 13px 0 6px; color: #dce3ec; }
-    output { color: #8ac7ff; font-variant-numeric: tabular-nums; }
-    input[type=range] { width: 100%; accent-color: #55a8ef; }
-    button { width: 100%; padding: 11px; margin-top: 10px; color: #111820; border: 0; border-radius: 6px; background: #8ac7ff; font-weight: 700; cursor: pointer; }
-    button.secondary { color: #e9edf4; border: 1px solid #454e5c; background: #292f39; }
+    body { margin: 0; padding: 16px; color: #edf4f7; background: radial-gradient(ellipse at 100% 0%, #193746 0%, #111a27 50%); }
+    header { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+    .mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; color: #6de0d0; background: #1b3a45; font-size: 20px; font-weight: 800; }
+    .brand { color: #79dcca; font-size: 9px; font-weight: 700; letter-spacing: 1.25px; }
+    h1 { margin: 3px 0 2px; font-size: 20px; letter-spacing: -.3px; }
+    .sub { color: #aab8c8; line-height: 1.45; font-size: 11px; }
+    .card { padding: 14px; margin: 0 0 10px; border: 1px solid #2a3948; border-radius: 11px; background: rgba(26, 39, 53, .94); }
+    .section-title { margin: 0 0 8px; color: #eaf0f5; font-size: 11px; font-weight: 700; }
+    .control { margin-top: 12px; }
+    label { display: flex; align-items: center; justify-content: space-between; margin: 0 0 5px; color: #cbd6e1; font-size: 11px; }
+    output { color: #73dfcf; font-variant-numeric: tabular-nums; font-weight: 700; }
+    input[type=range] { display: block; width: 100%; height: 15px; margin: 0; accent-color: #53cdbb; cursor: pointer; }
+    button { width: 100%; min-height: 38px; padding: 9px 10px; margin-top: 8px; color: #10202a; border: 0; border-radius: 7px; background: #71decf; font-weight: 700; cursor: pointer; }
+    button.secondary { color: #c8d3de; border: 1px solid #3b4b5a; background: #202e3b; font-weight: 600; }
     button:hover { filter: brightness(1.08); }
-    #status { min-height: 40px; color: #bbc5d2; line-height: 1.5; }
-    .note { color: #8994a3; font-size: 11px; line-height: 1.5; }
+    #status { min-height: 34px; color: #b5c2d0; line-height: 1.45; font-size: 10px; }
+    .status-title { color: #79dcca; font-size: 9px; font-weight: 700; letter-spacing: .8px; margin-bottom: 5px; }
+    .note { color: #8798aa; font-size: 9px; line-height: 1.45; padding: 0 2px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">MR2 EFFECTS · 0.1.1</div>
-    <h1>Shimmer</h1>
-    <div class="sub">현재 컴포지션에 빛이 지나가는 쉬머 오버레이를 만듭니다.</div>
+    <div class="mark">M</div>
+    <div><div class="brand">MR2 EFFECTS · 0.1.2</div><h1>Shimmer</h1><div class="sub">컴포지션에 빛의 흐름을 더합니다.</div></div>
   </header>
   <section class="card">
-    <label for="strength">광량 <output id="strengthValue">45%</output></label>
-    <input id="strength" type="range" min="10" max="100" value="45">
-    <label for="width">빛 띠 너비 <output id="widthValue">90 px</output></label>
-    <input id="width" type="range" min="20" max="300" value="90">
-    <label for="duration">통과 시간 <output id="durationValue">1.2초</output></label>
-    <input id="duration" type="range" min="3" max="50" value="12">
-    <label for="angle">기울기 <output id="angleValue">20°</output></label>
-    <input id="angle" type="range" min="-60" max="60" value="20">
-    <button id="apply">쉬머 오버레이 만들기</button>
-    <button id="remove" class="secondary">현재 컴포지션의 MR2 쉬머 제거</button>
+    <div class="section-title">빛 연출 설정</div>
+    <div class="control"><label for="strength">광량 <output id="strengthValue">45%</output></label><input id="strength" type="range" min="10" max="100" value="45"></div>
+    <div class="control"><label for="width">빛 띠 너비 <output id="widthValue">90 px</output></label><input id="width" type="range" min="20" max="300" value="90"></div>
+    <div class="control"><label for="duration">통과 시간 <output id="durationValue">1.2초</output></label><input id="duration" type="range" min="3" max="50" value="12"></div>
+    <div class="control"><label for="angle">기울기 <output id="angleValue">20°</output></label><input id="angle" type="range" min="-60" max="60" value="20"></div>
+    <button id="apply">✦  쉬머 적용</button>
+    <button id="remove" class="secondary">생성된 쉬머 레이어 제거</button>
   </section>
-  <section class="card"><div id="status">컴포지션을 활성화한 뒤 버튼을 누르세요.</div></section>
-  <div class="note">MVP: 광량·너비·통과 시간·기울기를 조절합니다. 생성된 레이어는 현재 시간부터 한 번 빛을 통과시킵니다.</div>
+  <section class="card"><div class="status-title">STATUS</div><div id="status">컴포지션을 활성화하고 쉬머 적용을 누르세요.</div></section>
+  <div class="note">현재 시간부터 한 번 빛을 통과시킵니다. 생성 레이어는 타임라인에서 별도로 편집할 수 있습니다.</div>
   <script>
     (function () {
       var controls = ["strength", "width", "duration", "angle"];
