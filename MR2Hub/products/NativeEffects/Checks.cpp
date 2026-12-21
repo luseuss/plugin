@@ -86,7 +86,7 @@ static void check(const char* file, bool pulse) {
     printf("PASS %s %d bpc\n",file,peak==255?8:16);
 }
 
-enum class Kind { Atmosphere, Impact, Chromatic, Vignette };
+enum class Kind { Atmosphere, Impact, Chromatic, Vignette, Bokeh };
 
 template<typename Pixel,int peak>
 static void spatial(const char* file,Kind kind) {
@@ -141,7 +141,30 @@ static void spatial(const char* file,Kind kind) {
     };
     auto set=[&](int id,double v){params[id].u.fs_d.value=v;};
     render(0); assert(!same());
-    if(kind==Kind::Atmosphere){
+    if (kind == Kind::Bokeh) {
+        set(2, 0);
+        render(0);
+        assert(same());
+        for (auto& row : src)
+            for (auto& pixel : row) pixel = {peak, 0, 0, 0};
+        src[36][64].red = peak;
+        set(2, 8);
+        render(0);
+        const int center = dst[36][64].red;
+        assert(center > peak / 5 && dst[36][72].red == center);
+        assert(dst[44][64].red == center && dst[45][64].red == 0);
+        assert(dst[36][73].red == 0 && dst[36][64].blue == 0);
+        set(6, 100);
+        render(0);
+        assert(dst[36][72].red == 0 && dst[36][70].red > 0);
+        set(6, 0);
+        set(5, 200);
+        render(0);
+        assert(dst[36][80].red > 0 && dst[36][81].red == 0);
+        set(4, 0);
+        render(0);
+        assert(dst[36][64].red < center);
+    }else if(kind==Kind::Atmosphere){
         assert(dst[30][40].red>src[30][40].red);
         Pixel held[H][W+3];
         memcpy(held,dst,sizeof(dst));
@@ -199,4 +222,6 @@ int main(){
     }
     spatial<PF_Pixel8,255>("bin/MR2Vignette.aex", Kind::Vignette);
     spatial<PF_Pixel16,32768>("bin/MR2Vignette.aex", Kind::Vignette);
+    spatial<PF_Pixel8,255>("bin/MR2Bokeh.aex", Kind::Bokeh);
+    spatial<PF_Pixel16,32768>("bin/MR2Bokeh.aex", Kind::Bokeh);
 }

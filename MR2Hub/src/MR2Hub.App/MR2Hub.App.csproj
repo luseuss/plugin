@@ -7,6 +7,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>MR2Hub</AssemblyName>
     <RootNamespace>MR2Hub</RootNamespace>
-    <Version>0.2.6</Version>
+    <Version>0.2.7</Version>
   </PropertyGroup>
 </Project>

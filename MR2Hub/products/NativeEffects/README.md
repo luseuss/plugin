@@ -1,6 +1,15 @@
 # MR2 Native Effects 0.1.0
 
-Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 빌드했습니다. 여섯 효과 모두 8/16 bpc용이며 32 bpc 부동소수점 처리는 지원하지 않습니다. 실제 AE에서의 로딩과 렌더링은 아직 확인하지 않았습니다.
+Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 빌드했습니다. 일곱 효과 모두 8/16 bpc용이며 32 bpc 부동소수점 처리는 지원하지 않습니다. 실제 AE에서의 로딩과 렌더링은 아직 확인하지 않았습니다.
+
+## MR2 Bokeh
+
+야경이나 나뭇잎 사이의 빛처럼 작은 광원이 있는 영상에 적용하세요. 레이어 전체를 흐리고 밝은 픽셀의 비중을 높여 빛망울을 만듭니다. 원본 알파를 유지하므로 투명한 영역으로 빛을 퍼뜨리려면 배경과 광원을 먼저 프리컴포즈하세요.
+
+- **Radius**는 빛망울의 세로 반경(px)입니다. **Width**는 가로 반경을 조절합니다. **Hexagon**은 0에서 원형, 100에서 육각형입니다.
+- **Threshold**는 가장 밝은 RGB 채널을 기준으로 강조할 광원을 고릅니다. **Highlight Boost**를 높이면 작은 빛이 더 잘 보입니다. 0이면 강조 없이 흐려집니다.
+- **Mix**로 원본과 혼합합니다. Mix 또는 Radius가 0이면 원본입니다.
+- 야경은 Radius 18, Width 80, Threshold 80, Highlight Boost 8, Hexagon 25로 시작하세요. 인물이 선명해야 한다면 배경 레이어에만 적용하세요.
 
 ## MR2 Vignette
 
@@ -63,8 +72,8 @@ Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 �
 
 ## 개발 및 배포
 
-Windows x64용 Visual Studio 개발자 명령 프롬프트에서 AE_SDK_ROOT를 Examples 폴더의 상위 경로로 지정하고 build.cmd를 실행합니다. bin에 .aex 여섯 개가 생기고 Checks.exe가 각 바이너리의 진입점과 PiPL 리소스, 매개변수 등록, 픽셀 결과를 검사합니다.
+Windows x64용 Visual Studio 개발자 명령 프롬프트에서 AE_SDK_ROOT를 Examples 폴더의 상위 경로로 지정하고 build.cmd를 실행합니다. bin에 .aex 일곱 개가 생기고 Checks.exe가 각 바이너리의 진입점과 PiPL 리소스, 매개변수 등록, 픽셀 결과를 검사합니다.
 
-x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Vignette`를 실행하면 빌드와 검사를 거친 뒤 `MR2Hub/packages/native/MR2-Vignette-0.1.0.mr2`를 생성합니다. `bin/catalog.preview.json`은 공개 카탈로그에 반영하기 전 검토용입니다.
+x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Bokeh`를 실행하면 빌드와 검사를 거친 뒤 `MR2Hub/packages/native/MR2-Bokeh-0.1.0.mr2`를 생성합니다. `bin/catalog.preview.json`은 공개 카탈로그에 반영하기 전 검토용입니다.
 
 저장소 루트에서 dotnet run --project MR2Hub/tests/NativeChecks.csproj -c Release로 임시 폴더 설치와 제거를 검사합니다. 실행 전 AE를 종료하세요. 배포 시 실제 빌드의 SHA-256과 패키지 URL을 확인하고 검토한 항목만 최신 공개 카탈로그에 병합하세요.

@@ -1,5 +1,5 @@
 param([string]$SdkRoot = $env:AE_SDK_ROOT,
-      [ValidateSet('Pulse','Duotone','Atmosphere','ImpactShake','Chromatic','Vignette')]
+      [ValidateSet('Pulse','Duotone','Atmosphere','ImpactShake','Chromatic','Vignette','Bokeh')]
       [string[]]$Effects = @('Atmosphere','ImpactShake','Chromatic'))
 $ErrorActionPreference = 'Stop'
 $env:AE_SDK_ROOT = (Resolve-Path $SdkRoot).Path
@@ -12,6 +12,7 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 $catalog = Get-Content "$hub\catalog.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = '0.1.0'
 $info = @{
+    Bokeh = @('Bokeh','빛 효과','밝은 광원을 원형 또는 육각형 빛망울로 흐립니다. 반경, 밝기 기준, 강조 강도와 가로 비율을 조절합니다.')
     Atmosphere = @('Atmosphere','입자 · 대기','두 겹의 먼지와 흐르는 안개를 더합니다. 입자량, 안개, 이동 속도와 색을 조절합니다.')
     ImpactShake = @('Impact Shake','액션','지정한 시점에 화면을 흔들고 서서히 멈춥니다. 강도, 방향, 지속 시간, 진동수와 회전을 조절합니다.')
     Chromatic = @('Chromatic','색수차','빨강과 파랑 채널을 반대 방향으로 이동합니다. 직선형과 방사형 색수차를 혼합합니다.')

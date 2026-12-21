@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.21.3",
-  "generatedUtc": "2026-12-21T08:15:42Z",
+  "catalogVersion": "2026.12.21.4",
+  "generatedUtc": "2026-12-21T08:48:24Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -97,6 +97,18 @@
       "installTarget": "ae-native-effect",
       "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/6d499ab280b573c562cb9efe41a99ec8cc6d9c28/MR2Hub/packages/native/MR2-Vignette-0.1.0.mr2",
       "sha256": "62d3917b0345e622a6f11a12ff040be7ca14e0f8e7fea16e876271a3cadb92cc",
+      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+    },
+    {
+      "id": "mr2.bokeh.native",
+      "name": "MR2 Bokeh",
+      "version": "0.1.0",
+      "description": "밝은 광원을 원형 또는 육각형 빛망울로 흐립니다. 반경, 밝기 기준, 강조 강도와 가로 비율을 조절합니다.",
+      "category": "빛 효과",
+      "hostRange": "After Effects 26.x",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/4976c5e41127881c15606ae4e3a96010129d5c55/MR2Hub/packages/native/MR2-Bokeh-0.1.0.mr2",
+      "sha256": "c425efe8fb3cb729097e6d0bad760676b763bc4787f9b0c0415110458033bdf4",
       "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
     }
   ]

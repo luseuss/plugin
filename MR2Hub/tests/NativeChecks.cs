@@ -85,7 +85,7 @@ internal static class NativeChecks
             await manager.UninstallAsync(package.Id);
             Require(!Directory.Exists(dest) && !Directory.EnumerateFileSystemEntries(targets[0].PluginInstallPath!).Any(), "Isolation");
             var effects = new List<MR2Hub.Models.PluginPackage>();
-            foreach (var effect in new[] { "Pulse", "Duotone", "Atmosphere", "ImpactShake", "Chromatic", "Vignette" })
+            foreach (var effect in new[] { "Pulse", "Duotone", "Atmosphere", "ImpactShake", "Chromatic", "Vignette", "Bokeh" })
             {
                 var fx = inspector.Inspect(Path.GetFullPath($"MR2Hub/packages/native/MR2-{effect}-0.1.0.mr2"));
                 Require(fx.Id == $"mr2.{effect.ToLowerInvariant()}.native", "Unexpected package ID");
@@ -101,7 +101,7 @@ internal static class NativeChecks
                 await manager.UninstallAsync(fx.Id);
                 Require(!Directory.Exists(manager.GetTargetPath(fx, exe)), "Uninstall failed");
             }
-            Console.WriteLine("PASS six effects: manifest, SHA-256, AE 26 only, independent install and removal");
+            Console.WriteLine($"PASS {effects.Count} effects: manifest, SHA-256, AE 26 only, independent install and removal");
             Console.WriteLine("PASS host aliases, AE range, confirmation, rollback, migration, backup, uninstall");
         }
         finally { root.Delete(true); }
