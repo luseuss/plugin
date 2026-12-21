@@ -33,6 +33,10 @@ public partial class MainWindow : Window
         try
         {
             var installations = _aeDiscovery.FindInstallations();
+            var targets = installations.Where(a => !string.IsNullOrEmpty(a.PluginInstallPath)).ToList();
+            AeTarget.ItemsSource = targets;
+            AeTarget.SelectedItem = targets.FirstOrDefault(a => a.HostVersion?.Major == 26) ?? targets.FirstOrDefault();
+            AeTarget.IsEnabled = targets.Count > 0;
             AeInstallationsList.ItemsSource = installations;
             AeCountText.Text = installations.Count.ToString();
             AeEmptyText.Visibility = installations.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -122,11 +126,11 @@ public partial class MainWindow : Window
         try
         {
             var catalog = await _remoteCatalogService.GetCatalogAsync();
-            _remotePlugins = catalog.Plugins;
+            _remotePlugins = catalog.Plugins.Where(p => !IsSample(p.Id)).ToList();
             ServerStateText.Text = "서버에 연결됨";
             SidebarServerText.Text = "온라인 · 동기화됨";
             CatalogVersionText.Text = $"카탈로그 {catalog.CatalogVersion} · {catalog.GeneratedUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
-            PluginFeedText.Text = $"{catalog.Plugins.Count}개 플러그인 · GitHub 서버";
+            PluginFeedText.Text = $"{_remotePlugins.Count}개 플러그인 · GitHub 서버";
             StatusText.Text = showMessage ? "서버에서 최신 플러그인 목록을 가져왔습니다." : "GitHub 서버 카탈로그와 동기화했습니다.";
         }
         catch (Exception ex)
@@ -145,9 +149,11 @@ public partial class MainWindow : Window
         }
     }
 
+    private static bool IsSample(string id) => id.Equals("mr2.hub-sample", StringComparison.OrdinalIgnoreCase);
+
     private async Task RefreshPluginCardsAsync()
     {
-        var cachedPackages = await _catalog.LoadAsync();
+        var cachedPackages = (await _catalog.LoadAsync()).Where(p => !IsSample(p.Id)).ToList();
         var installedPackages = await _installationManager.LoadRecordsAsync();
         _packages.Clear();
 
@@ -204,9 +210,18 @@ public partial class MainWindow : Window
             InstalledRecord = installed
         };
 
+    private static PluginCard CreateDownloadCard(PluginCard card) => new()
+    {
+        Id = card.Id, Name = card.Name, Version = card.Version, Description = card.Description,
+        Category = card.Category, HostRange = card.HostRange, InstallTarget = card.InstallTarget,
+        Changelog = card.Changelog, IsRemote = true, PackageUrl = card.PackageUrl,
+        Sha256 = card.Sha256, InstalledRecord = card.InstalledRecord
+    };
+
     private async void DownloadOrUpdatePackage_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: PluginCard card } || !card.IsRemote) return;
+        PackagesList.IsEnabled = false;
         string? tempPath = null;
         try
         {
@@ -219,12 +234,13 @@ public partial class MainWindow : Window
             tempPath = Path.Combine(Path.GetTempPath(), $"MR2-{Guid.NewGuid():N}.zip");
             await File.WriteAllBytesAsync(tempPath, bytes);
             var inspected = await Task.Run(() => _packageInspector.Inspect(tempPath));
-            if (!inspected.Id.Equals(card.Id, StringComparison.OrdinalIgnoreCase) || inspected.Version != card.Version)
-                throw new InvalidDataException("패키지 ID 또는 버전이 서버 카탈로그와 일치하지 않습니다.");
+            if (!inspected.Id.Equals(card.Id, StringComparison.OrdinalIgnoreCase) || inspected.Version != card.Version ||
+                !inspected.InstallTarget.Equals(card.InstallTarget, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("패키지 ID, 버전 또는 설치 대상이 서버 카탈로그와 일치하지 않습니다.");
 
             var stored = await _catalog.ImportAsync(tempPath, inspected);
             await RefreshPluginCardsAsync();
-            StatusText.Text = $"다운로드 완료 · {stored.Name} {stored.Version} · 이전 패키지 ZIP을 정리했습니다.";
+            StatusText.Text = $"다운로드 완료 · {stored.Name} {stored.Version} · 이제 설치를 눌러 주세요.";
             await TryWriteLogAsync("download", stored, "SUCCESS", "Verified package downloaded from the remote catalog.");
         }
         catch (Exception ex)
@@ -235,6 +251,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            PackagesList.IsEnabled = true;
             if (tempPath is not null) try { File.Delete(tempPath); } catch { }
         }
     }
@@ -251,17 +268,32 @@ public partial class MainWindow : Window
 
         try
         {
+            await using var archive = File.OpenRead(package.ArchivePath);
+            if (card.IsRemote)
+            {
+                var hash = await SHA256.HashDataAsync(archive);
+                if (!CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(card.Sha256)))
+                {
+                    var index = _packages.IndexOf(card);
+                    if (index >= 0) _packages[index] = CreateDownloadCard(card);
+                    throw new InvalidDataException("저장된 파일이 카탈로그와 다릅니다. 다운로드를 다시 눌러 주세요.");
+                }
+            }
             var inspected = await Task.Run(() => _packageInspector.Inspect(package.ArchivePath));
             var compatibilityIssue = _aeDiscovery.GetCompatibilityIssue(inspected);
             if (compatibilityIssue is not null) throw new InvalidOperationException(compatibilityIssue);
-            var target = _installationManager.GetTargetPath(package);
+            var selectedExe = (AeTarget.SelectedItem as AeInstallation)?.ExecutablePath;
+            var target = _installationManager.GetTargetPath(inspected, selectedExe);
+            var legacy = InstallationManager.CheckNativeTarget(inspected, target, card.InstalledRecord);
             var permissionNote = package.InstallTarget.Equals("ae-native-effect", StringComparison.OrdinalIgnoreCase)
                 ? "\n\nAfter Effects 플러그인 폴더에 쓰기 권한이 필요합니다. 권한 오류가 나면 MR2 Hub를 관리자 권한으로 다시 실행하세요."
                 : string.Empty;
             var prompt = $"{package.Name} {package.Version}을(를) 설치합니다.\n\n대상 폴더: {target}\n\n기존 설치 폴더는 백업한 뒤 MR2 전용 폴더만 교체합니다. CEP 보안 설정은 변경하지 않습니다.{permissionNote}\n\n계속할까요?";
+            if (legacy != null)
+                prompt = $"동일한 Shimmer 효과를 발견했습니다. 기존 파일을 백업하고 허브 전용 폴더로 옮길까요?\n\n기존 파일: {legacy}\n설치 폴더: {target}{permissionNote}";
             if (MessageBox.Show(this, prompt, "MR2 플러그인 설치", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             StatusText.Text = "AE 실행 여부를 확인하고 플러그인을 설치하는 중...";
-            var record = await _installationManager.InstallAsync(package);
+            var record = await _installationManager.InstallAsync(package, selectedExe, legacy);
             await RefreshPluginCardsAsync();
             StatusText.Text = $"설치 완료 · {package.Name} {record.Version} · 백업: {record.BackupPath}";
             await TryWriteLogAsync("install", package, "SUCCESS", "Package installed.", record.TargetPath, record.BackupPath);

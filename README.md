@@ -4,9 +4,11 @@ After Effects용 플러그인을 설치하고 관리하는 Windows 데스크톱 
 
 ## 개발 상태
 
-- 현재 단계: v0.1 기반 개발
+- 현재 단계: 0.2.3 프리뷰
 - 기술: C# / .NET / WPF
 - 지원 대상: Adobe After Effects 플러그인 패키지
 - ExpressionShelf는 프로젝트에서 제외되었습니다.
 
-허브 소스와 빌드 안내는 [MR2Hub 디렉터리](https://github.com/luseuss/plugin/tree/codex/mr2-hub-v0.1/MR2Hub)를 확인하세요. 실제 After Effects에서 검증되지 않은 기능은 검증 전까지 NOT TESTED로 취급합니다.
+[플러그인 관리 및 Windows 빌드 안내](MR2Hub/README.md)
+
+플러그인 메뉴에서 패키지를 관리하고 Adobe 환경 메뉴에서 레이어 효과를 설치할 After Effects 버전을 선택합니다. AE 2026이 있으면 우선 선택합니다. 실제 AE에서의 네이티브 효과 렌더링은 아직 검증 중입니다.

@@ -29,6 +29,9 @@ jobs:
       - name: Build WPF application
         run: dotnet build .\MR2Hub\MR2Hub.sln --configuration Release
 
+      - name: Verify native package and migration
+        run: dotnet run --project MR2Hub/tests/NativeChecks.csproj --configuration Release
+
       - name: Publish self-contained single-file Windows app
         run: dotnet publish .\MR2Hub\src\MR2Hub.App\MR2Hub.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false --output .\artifacts\MR2Hub
 

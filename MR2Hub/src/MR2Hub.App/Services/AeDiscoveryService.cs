@@ -6,6 +6,7 @@ namespace MR2Hub.Services;
 
 public sealed class AeInstallation
 {
+    public string DisplayName => HostVersion is { Major: >= 20 and < 100 } v ? $"AE {2000 + v.Major}  ·  {v}" : VersionLabel;
     public required string VersionLabel { get; init; }
     public required string ExecutablePath { get; init; }
     public string? PluginInstallPath { get; init; }
@@ -14,6 +15,11 @@ public sealed class AeInstallation
 
 public sealed class AeDiscoveryService
 {
+    private readonly IReadOnlyList<AeInstallation>? _testInstallations;
+
+    public AeDiscoveryService() { }
+    internal AeDiscoveryService(IReadOnlyList<AeInstallation> installations) => _testInstallations = installations;
+
     private static readonly string[] RegistryRoots =
     [
         @"SOFTWARE\Adobe\After Effects",
@@ -22,6 +28,7 @@ public sealed class AeDiscoveryService
 
     public IReadOnlyList<AeInstallation> FindInstallations()
     {
+        if (_testInstallations != null) return _testInstallations;
         var found = new Dictionary<string, AeInstallation>(StringComparer.OrdinalIgnoreCase);
         foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
         foreach (var rootPath in RegistryRoots)

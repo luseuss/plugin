@@ -124,7 +124,7 @@ public sealed class PackageInspector
         if (manifest.Id is null || !IdPattern.IsMatch(manifest.Id)) throw new InvalidDataException("패키지 ID는 mr2.* 형식이어야 합니다.");
         if (string.IsNullOrWhiteSpace(manifest.Name) || manifest.Name.Length > 120) throw new InvalidDataException("플러그인 이름이 없거나 너무 깁니다.");
         if (string.IsNullOrWhiteSpace(manifest.Version) || !Version.TryParse(manifest.Version, out _)) throw new InvalidDataException("버전은 숫자 형식(예: 0.1.0)이어야 합니다.");
-        if (manifest.Host?.Application != "Adobe After Effects") throw new InvalidDataException("지원하지 않는 호스트 애플리케이션입니다.");
+        if (manifest.Host?.Application is not ("Adobe After Effects" or "After Effects")) throw new InvalidDataException("After Effects 전용 패키지가 아닙니다. 카탈로그를 새로고침한 뒤 다시 다운로드하세요.");
         if (manifest.Host.MinimumVersion is null || !Version.TryParse(manifest.Host.MinimumVersion, out _)) throw new InvalidDataException("host.minimumVersion 형식이 올바르지 않습니다.");
         if (manifest.Host.MaximumVersion is not null && !Version.TryParse(manifest.Host.MaximumVersion, out _)) throw new InvalidDataException("host.maximumVersion 형식이 올바르지 않습니다.");
         if (manifest.Host.MaximumVersion is not null && Version.Parse(manifest.Host.MaximumVersion) < Version.Parse(manifest.Host.MinimumVersion)) throw new InvalidDataException("AE 최대 버전이 최소 버전보다 낮습니다.");

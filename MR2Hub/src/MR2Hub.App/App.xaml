@@ -27,7 +27,7 @@
         <SolidColorBrush x:Key="BorderBrushSoft" Color="{StaticResource BorderColor}" />
 
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+
             <Setter Property="FontFamily" Value="Segoe UI" />
             <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
         </Style>

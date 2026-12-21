@@ -1,4 +1,4 @@
-# MR2 Plugin Hub 0.2 preview
+# MR2 Plugin Hub 0.2.3 preview
 
 Windows WPF application for discovering, downloading, installing, updating, and removing MR2 After Effects plug-ins.
 
@@ -17,7 +17,9 @@ The current feeds use GitHub as a no-cost host. Plug-in updates use the public r
 
 ## Safety and installation
 
-Installation is limited to a dedicated per-user CEP folder under `%APPDATA%\Adobe\CEP\extensions`. The Hub checks that After Effects is closed, stages the package on the same volume, backs up the previous MR2-owned folder, then replaces only that folder. It does not edit CEP PlayerDebugMode, PowerShell execution policy, Adobe files outside the MR2-owned folder, or third-party extensions.
+Select **Adobe 환경** to choose a native target for the current session. The Hub prefers AE 2026. **플러그인** shows the chosen version and package actions. CEP panels share the current user’s Adobe CEP extensions directory. Native effects use the selected installation’s Plug-ins/MR2/<package-id> directory. Close After Effects before installing or removing a package.
+
+The inspector accepts "After Effects" and "Adobe After Effects". MR2 Shimmer Native 0.1.0 supports AE 26–27. If Plug-ins/MR2/MR2Shimmer.aex already exists, migration requires explicit confirmation, a known SHA-256 and identical payload bytes. The Hub stores a backup before moving the existing file. Unknown or conflicting files block migration.
 
 ## Build on Windows
 
@@ -31,6 +33,10 @@ dotnet run --project .\src\MR2Hub.App\MR2Hub.App.csproj
 ## Package format
 
 See `docs/package-format-v1.md`. ZIP root requires `mr2-package.json` plus declared payload files. New package IDs use `mr2.*`.
+
+## Regression checks
+
+From the repository root on Windows, run `dotnet run --project MR2Hub/tests/NativeChecks.csproj -c Release` with After Effects closed. The test uses the published native package and temporary installation folders. It covers both host names, rejection of unsupported hosts, target selection, migration, rollback and uninstall.
 
 ## Verification status
 

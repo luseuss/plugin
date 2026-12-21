@@ -16,8 +16,15 @@ public sealed class PluginCard
     public PluginPackage? CachedPackage { get; init; }
     public InstalledPackageRecord? InstalledRecord { get; init; }
 
+    public string InstallActionLabel => IsUpdateAvailable ? "업데이트 설치" : "설치";
+    public string KindLabel => InstallTarget switch
+    {
+        "ae-native-effect" => "레이어 효과 · AEX",
+        "cep-extension" => "확장 패널 · CEP",
+        _ => Category
+    };
     public string DisplayVersion => $"v{Version}";
-    public string InstalledVersionLabel => InstalledRecord is null ? "미설치" : $"설치됨 v{InstalledRecord.Version}";
+    public string InstalledVersionLabel => InstalledRecord is null ? "허브 설치 기록 없음" : $"설치됨 v{InstalledRecord.Version}";
     public bool IsInstalled => InstalledRecord is not null;
     public bool IsCurrentVersionInstalled => InstalledRecord is not null && CompareVersion(InstalledRecord.Version, Version) == 0;
     public bool IsUpdateAvailable => IsInstalled && IsRemote && CompareVersion(InstalledRecord!.Version, Version) < 0;
@@ -25,7 +32,7 @@ public sealed class PluginCard
     public bool CanDownload => IsRemote && !IsDownloaded && (InstalledRecord is null || IsUpdateAvailable);
     public bool CanInstall => IsDownloaded && (InstalledRecord is null || CompareVersion(InstalledRecord.Version, Version) < 0);
     public bool CanRemove => IsInstalled;
-    public string StatusLabel => IsCurrentVersionInstalled ? "최신 버전 설치됨" : IsUpdateAvailable ? "업데이트 있음" : IsDownloaded ? "다운로드 완료" : IsRemote ? "서버에서 받기" : IsInstalled ? "설치됨" : "로컬 패키지";
+    public string StatusLabel => IsCurrentVersionInstalled ? "최신 버전 설치됨" : IsUpdateAvailable ? "업데이트 있음" : IsDownloaded ? "다운로드 완료" : IsRemote ? "다운로드 가능" : IsInstalled ? "설치됨" : "로컬 패키지";
     public string DownloadActionLabel => IsUpdateAvailable ? "업데이트 받기" : IsDownloaded ? "최신" : "다운로드";
 
     private static int CompareVersion(string current, string candidate)
