@@ -11,6 +11,9 @@
 
 static_assert(PF_VERSION(0, 1, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
 static_assert(PF_OutFlag2_SUPPORTS_THREADED_RENDERING == FX_FLAGS2);
+#if defined(ATMOSPHERE) || defined(IMPACT) || defined(CHROMATIC)
+#include "Spatial.h"
+#else
 static_assert((PF_OutFlag_DEEP_COLOR_AWARE | PF_OutFlag_PIX_INDEPENDENT
 #ifdef PULSE
     | PF_OutFlag_NON_PARAM_VARY
@@ -100,6 +103,8 @@ static PF_Err render(PF_InData* in_data, PF_ParamDef* p[], PF_LayerDef* out) {
     }
     return PF_Err_NONE;
 }
+
+#endif
 
 extern "C" DllExport PF_Err PluginDataEntryFunction2(
     PF_PluginDataPtr inPtr, PF_PluginDataCB2 callback, SPBasicSuite*, const char*, const char*) {

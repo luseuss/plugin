@@ -1,6 +1,27 @@
-# MR2 Pulse · MR2 Duotone 0.1.0
+# MR2 Native Effects 0.1.0
 
-Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 빌드했습니다. 두 효과 모두 8/16 bpc용이며 32 bpc 부동소수점 처리는 지원하지 않습니다. 실제 AE에서의 로딩과 렌더링은 아직 확인하지 않았습니다.
+Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 빌드했습니다. 다섯 효과 모두 8/16 bpc용이며 32 bpc 부동소수점 처리는 지원하지 않습니다. 실제 AE에서의 로딩과 렌더링은 아직 확인하지 않았습니다.
+
+## MR2 Atmosphere
+
+빛 안개와 깊이가 다른 두 겹의 먼지를 합성합니다. **Mix**는 전체 강도, **Haze**와 **Dust**는 각 요소의 양입니다. **Drift**는 픽셀/초 단위 속도이며 0은 정지, 음수는 역방향입니다. **Scale**은 무늬와 입자를 함께 확대합니다. **Light Color**는 빛 색상입니다.
+
+- 실내 빛 연출은 Mix 55, Haze 24, Dust 50, Drift 18로 시작하세요.
+- 원본 알파를 유지합니다. 투명한 부분까지 화면 전체를 덮으려면 검은색 솔리드에 적용하고 레이어 혼합 모드를 스크린으로 설정하세요.
+
+## MR2 Impact Shake
+
+레이어 시간 **Hit Time**에 한 번 충격을 주고 **Duration** 동안 흔들림이 줄어듭니다. 두 값의 단위는 초입니다. **Strength**는 이동 거리(px), **Frequency**는 진동수(Hz), **Direction**은 충격 방향, **Rotation**은 회전 각도입니다. 회전을 포함해 전체 효과를 끄려면 Strength를 0으로 설정하세요.
+
+- 1초 지점에 짧은 타격을 주려면 Hit Time 1, Duration 0.35, Strength 24, Frequency 8, Rotation 1을 사용하세요.
+- 화면 밖은 가장자리를 거울처럼 반사합니다. 인물이나 텍스트가 가장자리에서 반복되면 강도를 줄이세요. 여러 번 타격하려면 효과를 복제해 Hit Time을 다르게 지정하세요.
+
+## MR2 Chromatic
+
+초록과 원래 투명도를 유지하고 빨강과 파랑을 반대 방향으로 이동합니다. **Separation**은 채널별 이동 거리(px)이며 음수는 이동 방향을 뒤집습니다. **Radial**이 0이면 **Angle** 방향의 평행 이동, 100이면 **Center X/Y**를 중심으로 한 방사형입니다. **Mix**로 원본과 혼합합니다.
+
+- 렌즈 가장자리를 강조하려면 Separation 4, Radial 100, Mix 65로 시작하세요.
+- 타격 순간에 Impact Shake와 함께 쓰려면 Separation에 충격 직전 0, 충격 프레임 12, 4프레임 후 0으로 키프레임을 설정하세요.
 
 ## MR2 Pulse
 
@@ -26,15 +47,15 @@ Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 �
 
 ## AE 확인 순서
 
-1. 같은 효과를 허브와 수동으로 중복 설치하지 마세요. 공개 전에는 허브의 온라인 목록에 나타나지 않습니다.
+1. 같은 효과를 허브와 수동으로 중복 설치하지 마세요. 허브에서 대상 버전을 AE 2026으로 선택하고 AE를 종료한 뒤 설치하세요.
 2. 설치된 효과는 AE의 **효과 및 사전 설정 → MR2 Effects**에서 이름으로 검색합니다.
 3. 색상 그라디언트와 반투명 텍스트에 각각 적용합니다. Pulse는 시간에 따른 밝기 변화를, Duotone은 명암별 색 변화를 확인합니다.
 4. 8 bpc와 16 bpc에서 각각 미리보기와 출력 결과를 비교합니다. 프로젝트를 다시 열고 조절값과 키프레임이 유지되는지 확인합니다.
 
 ## 개발 및 배포
 
-Windows x64용 Visual Studio 개발자 명령 프롬프트에서 AE_SDK_ROOT를 Examples 폴더의 상위 경로로 지정하고 build.cmd를 실행합니다. bin에 .aex 두 개가 생기고 Checks.exe가 두 바이너리의 진입점과 PiPL 리소스, 매개변수 등록, 픽셀 결과를 검사합니다.
+Windows x64용 Visual Studio 개발자 명령 프롬프트에서 AE_SDK_ROOT를 Examples 폴더의 상위 경로로 지정하고 build.cmd를 실행합니다. bin에 .aex 다섯 개가 생기고 Checks.exe가 각 바이너리의 진입점과 PiPL 리소스, 매개변수 등록, 픽셀 결과를 검사합니다.
 
-x64 개발자 PowerShell에서 .\package.ps1 -SdkRoot <SDK 경로>를 실행하면 빌드와 검사를 거친 뒤 MR2Hub/packages/native에 패키지 두 개를 생성합니다. bin/catalog.preview.json은 검토용이며 공개 카탈로그를 자동으로 덮어쓰지 않습니다.
+x64 개발자 PowerShell에서 .\package.ps1 -SdkRoot <SDK 경로>를 실행하면 빌드와 검사를 거친 뒤 MR2Hub/packages/native에 신규 3종 패키지를 생성합니다. -Effects 매개변수로 필요한 효과만 지정할 수 있습니다. bin/catalog.preview.json은 검토용이며 공개 카탈로그를 자동으로 덮어쓰지 않습니다.
 
-저장소 루트에서 dotnet run --project MR2Hub/tests/NativeChecks.csproj -c Release로 임시 폴더 설치와 제거를 검사합니다. 실행 전 AE를 종료하세요. 배포 시 실제 빌드의 SHA-256과 패키지 URL을 확인하고 검토한 두 항목만 최신 공개 카탈로그에 병합하세요.
+저장소 루트에서 dotnet run --project MR2Hub/tests/NativeChecks.csproj -c Release로 임시 폴더 설치와 제거를 검사합니다. 실행 전 AE를 종료하세요. 배포 시 실제 빌드의 SHA-256과 패키지 URL을 확인하고 검토한 항목만 최신 공개 카탈로그에 병합하세요.

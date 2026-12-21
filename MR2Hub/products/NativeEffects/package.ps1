@@ -1,4 +1,6 @@
-﻿param([string]$SdkRoot = $env:AE_SDK_ROOT)
+﻿param([string]$SdkRoot = $env:AE_SDK_ROOT,
+      [ValidateSet('Pulse','Duotone','Atmosphere','ImpactShake','Chromatic')]
+      [string[]]$Effects = @('Atmosphere','ImpactShake','Chromatic'))
 $ErrorActionPreference = 'Stop'
 $env:AE_SDK_ROOT = (Resolve-Path $SdkRoot).Path
 & "$PSScriptRoot\build.cmd"
@@ -9,14 +11,21 @@ $hub = (Resolve-Path "$PSScriptRoot\..\..").Path
 $utf8 = [Text.UTF8Encoding]::new($false)
 $catalog = Get-Content "$hub\catalog.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = '0.1.0'
-foreach ($effect in @('Pulse','Duotone')) {
+$info = @{
+    Atmosphere = @('Atmosphere','입자 · 대기','두 겹의 먼지와 흐르는 안개를 더합니다. 입자량, 안개, 이동 속도와 색을 조절합니다.')
+    ImpactShake = @('Impact Shake','액션','지정한 시점에 화면을 흔들고 서서히 멈춥니다. 강도, 방향, 지속 시간, 진동수와 회전을 조절합니다.')
+    Chromatic = @('Chromatic','색수차','빨강과 파랑 채널을 반대 방향으로 이동합니다. 직선형과 방사형 색수차를 혼합합니다.')
+    Pulse = @('Pulse','빛 효과','설정한 BPM에 맞춰 레이어를 부드럽게 밝힙니다.')
+    Duotone = @('Duotone','색보정','그림자와 하이라이트에 두 색을 입힙니다.')
+}
+foreach ($effect in $Effects) {
     $file = "MR2$effect.aex"
     $binary = Join-Path "$PSScriptRoot\bin" $file
     $id = "mr2.$($effect.ToLowerInvariant()).native"
     $manifest = [ordered]@{
         schemaVersion = 1
         id = $id
-        name = "MR2 $effect"
+        name = "MR2 $($info[$effect][0])"
         version = $version
         installTarget = 'ae-native-effect'
         payloadRoot = 'payload'
@@ -43,15 +52,14 @@ foreach ($effect in @('Pulse','Duotone')) {
         } finally { $zip.Dispose() }
     } finally { $stream.Dispose() }
     Copy-Item -LiteralPath $tmp -Destination $dest -Force
-    $pulse = $effect -eq 'Pulse'
     $catalog.plugins = @($catalog.plugins | Where-Object { $_.id -ne $id }) + @([ordered]@{
         id=$id; name=$manifest.name; version=$version
-        description=$(if($pulse){'박자에 맞춰 레이어를 부드럽게 밝힙니다. 템포, 지속 폭, 위상과 빛 색상을 조절합니다.'}else{'그림자와 하이라이트에 두 색을 입힙니다. 원본 혼합량, 명암 균형과 대비를 조절합니다.'})
-        category=$(if($pulse){'빛 효과'}else{'색보정'})
+        description=$info[$effect][2]
+        category=$info[$effect][1]
         hostRange='After Effects 26.x'; installTarget=$manifest.installTarget
         packageUrl="https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/native/$name"
         sha256=(Get-FileHash $dest).Hash.ToLowerInvariant()
-        changelog='첫 프리뷰 · Windows x64 · 8/16 bpc'
+        changelog='첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전'
     })
     Write-Host "Built $dest"
 }

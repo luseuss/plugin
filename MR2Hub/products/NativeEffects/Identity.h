@@ -1,6 +1,15 @@
 #define FX_VERSION 32769
 #define FX_FLAGS2 0x08000000
-#ifdef PULSE
+#if defined(ATMOSPHERE)
+#define FX_NAME "MR2 Atmosphere"
+#define FX_FLAGS 0x02000004
+#elif defined(IMPACT)
+#define FX_NAME "MR2 Impact Shake"
+#define FX_FLAGS 0x02000004
+#elif defined(CHROMATIC)
+#define FX_NAME "MR2 Chromatic"
+#define FX_FLAGS 0x02000000
+#elif defined(PULSE)
 #define FX_NAME "MR2 Pulse"
 #define FX_FLAGS 0x02000404
 #else
