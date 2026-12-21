@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.15.3",
-  "generatedUtc": "2026-12-15T09:30:00Z",
+  "catalogVersion": "2026.12.21.1",
+  "generatedUtc": "2026-12-21T02:19:01Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -26,6 +26,30 @@
       "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/native/MR2-Shimmer-Native-0.1.0.mr2",
       "sha256": "0ae1a7af7f64a2fd9d3b5150bff2c38a85ff6b557b47f419af5fae24fa649eb6",
       "changelog": "네이티브 .aex 효과를 MR2 Hub에서 설치·백업·제거할 수 있도록 연결"
+    },
+    {
+      "id": "mr2.pulse.native",
+      "name": "MR2 Pulse",
+      "version": "0.1.0",
+      "description": "설정한 BPM에 맞춰 레이어를 부드럽게 밝힙니다. 템포, 지속 폭, 위상과 빛 색상을 조절합니다.",
+      "category": "빛 효과",
+      "hostRange": "After Effects 26.x",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/f91648fd3b3912e93a6cec5b9aae324a87383458/MR2Hub/packages/native/MR2-Pulse-0.1.0.mr2",
+      "sha256": "812fcef4f96229e5d5dfc1f9b74769ee0b437e626572d3b0203c702f146197ac",
+      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+    },
+    {
+      "id": "mr2.duotone.native",
+      "name": "MR2 Duotone",
+      "version": "0.1.0",
+      "description": "그림자와 하이라이트에 두 색을 입힙니다. 원본 혼합량, 명암 균형과 대비를 조절합니다.",
+      "category": "색보정",
+      "hostRange": "After Effects 26.x",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/f91648fd3b3912e93a6cec5b9aae324a87383458/MR2Hub/packages/native/MR2-Duotone-0.1.0.mr2",
+      "sha256": "bd1d9d97f88dd458c51b2a60de636965ea7cbf957719ebf45366698ff3b74340",
+      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
     }
   ]
 }
