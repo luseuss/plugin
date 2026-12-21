@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SidebarVersionText.Text = $"MR2 HUB  ·  {_hubUpdateService.CurrentVersion} PREVIEW";
         PackagesList.ItemsSource = _packages;
         Loaded += MainWindow_Loaded;
     }
