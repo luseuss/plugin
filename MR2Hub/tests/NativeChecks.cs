@@ -84,6 +84,24 @@ internal static class NativeChecks
             Require(File.Exists(Path.Combine(record.BackupPath, "MR2Shimmer.aex")), "Backup");
             await manager.UninstallAsync(package.Id);
             Require(!Directory.Exists(dest) && !Directory.EnumerateFileSystemEntries(targets[0].PluginInstallPath!).Any(), "Isolation");
+            var effects = new List<MR2Hub.Models.PluginPackage>();
+            foreach (var effect in new[] { "Pulse", "Duotone" })
+            {
+                var fx = inspector.Inspect(Path.GetFullPath($"MR2Hub/packages/native/MR2-{effect}-0.1.0.mr2"));
+                Require(fx.Id == $"mr2.{effect.ToLowerInvariant()}.native", "Unexpected package ID");
+                Require(ae.FindCompatibleNativeEffectInstallations(fx).Single().ExecutablePath == exe, "AE 26 only");
+                var installed = await manager.InstallAsync(fx, exe);
+                Require(File.Exists(Path.Combine(installed.TargetPath, $"MR2{effect}.aex")), "Missing installed effect");
+                effects.Add(fx);
+            }
+            Require((await manager.LoadRecordsAsync()).Count == 2, "Independent installation records");
+            foreach (var fx in effects)
+            {
+                Require(Directory.Exists(manager.GetTargetPath(fx, exe)), "Sibling package removed");
+                await manager.UninstallAsync(fx.Id);
+                Require(!Directory.Exists(manager.GetTargetPath(fx, exe)), "Uninstall failed");
+            }
+            Console.WriteLine("PASS Pulse and Duotone manifest, SHA-256, AE 26 only, independent install and removal");
             Console.WriteLine("PASS host aliases, AE range, confirmation, rollback, migration, backup, uninstall");
         }
         finally { root.Delete(true); }
