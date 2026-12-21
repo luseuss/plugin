@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.21.1",
-  "generatedUtc": "2026-12-21T02:19:01Z",
+  "catalogVersion": "2026.12.21.2",
+  "generatedUtc": "2026-12-21T04:46:58Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -49,6 +49,42 @@
       "installTarget": "ae-native-effect",
       "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/f91648fd3b3912e93a6cec5b9aae324a87383458/MR2Hub/packages/native/MR2-Duotone-0.1.0.mr2",
       "sha256": "bd1d9d97f88dd458c51b2a60de636965ea7cbf957719ebf45366698ff3b74340",
+      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+    },
+    {
+      "id": "mr2.atmosphere.native",
+      "name": "MR2 Atmosphere",
+      "version": "0.1.0",
+      "description": "두 겹의 먼지와 흐르는 안개를 더합니다. 입자량, 안개, 이동 속도와 색을 조절합니다.",
+      "category": "입자 · 대기",
+      "hostRange": "After Effects 26.x",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/e5687a833446b8c92a3bd83121e96bcf3b2dfaf9/MR2Hub/packages/native/MR2-Atmosphere-0.1.0.mr2",
+      "sha256": "0f83786ac3be7c157f1a886f6708d6a658cd29f8bed450ae83124c715db00f6d",
+      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+    },
+    {
+      "id": "mr2.impactshake.native",
+      "name": "MR2 Impact Shake",
+      "version": "0.1.0",
+      "description": "지정한 시점에 화면을 흔들고 서서히 멈춥니다. 강도, 방향, 지속 시간, 진동수와 회전을 조절합니다.",
+      "category": "액션",
+      "hostRange": "After Effects 26.x",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/e5687a833446b8c92a3bd83121e96bcf3b2dfaf9/MR2Hub/packages/native/MR2-ImpactShake-0.1.0.mr2",
+      "sha256": "bebb55ea9252c1620d8e1ca2b5f081f9cf30a7816973c0d11c379e7707fba7d9",
+      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+    },
+    {
+      "id": "mr2.chromatic.native",
+      "name": "MR2 Chromatic",
+      "version": "0.1.0",
+      "description": "빨강과 파랑 채널을 반대 방향으로 이동합니다. 직선형과 방사형 색수차를 혼합합니다.",
+      "category": "색수차",
+      "hostRange": "After Effects 26.x",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/e5687a833446b8c92a3bd83121e96bcf3b2dfaf9/MR2Hub/packages/native/MR2-Chromatic-0.1.0.mr2",
+      "sha256": "45efbcba9c987426a4a4a47fe4da57629558930c8e2928dadc7bf8359f353ec6",
       "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
     }
   ]
