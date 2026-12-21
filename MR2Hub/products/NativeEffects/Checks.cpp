@@ -8,10 +8,10 @@
 #include <filesystem>
 
 using Entry = PF_Err(*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[], PF_LayerDef*, void*);
-static PF_ParamDef params[7];
+static PF_ParamDef params[8];
 static int added;
 static PF_Err add(PF_ProgPtr, PF_ParamIndex index, PF_ParamDefPtr def) {
-    assert(index == -1 && added < 6);
+    assert(index == -1 && added < 7);
     ++added;
     assert(def->uu.id == added);
     params[added] = *def;
@@ -86,7 +86,7 @@ static void check(const char* file, bool pulse) {
     printf("PASS %s %d bpc\n",file,peak==255?8:16);
 }
 
-enum class Kind { Atmosphere, Impact, Chromatic };
+enum class Kind { Atmosphere, Impact, Chromatic, Vignette };
 
 template<typename Pixel,int peak>
 static void spatial(const char* file,Kind kind) {
@@ -97,16 +97,17 @@ static void spatial(const char* file,Kind kind) {
     assert(fx);
     PF_InData in{};
     PF_OutData out{};
-    PF_ParamDef* p[7];
-    for(int i=0;i<7;++i) p[i]=&params[i];
+    PF_ParamDef* p[8];
+    for(int i=0;i<8;++i) p[i]=&params[i];
     added=0;
     in.inter.add_param=add;
     in.time_scale=1000;
     assert(!fx(PF_Cmd_GLOBAL_SETUP,&in,&out,p,nullptr,nullptr));
     assert(out.my_version==32769 && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
     assert(!(out.out_flags & PF_OutFlag_PIX_INDEPENDENT));
-    assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind!=Kind::Chromatic));
-    assert(!fx(PF_Cmd_PARAMS_SETUP,&in,&out,p,nullptr,nullptr) && added==6 && out.num_params==7);
+    assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind==Kind::Atmosphere || kind==Kind::Impact));
+    const int knobCount = kind == Kind::Vignette ? 7 : 6;
+    assert(!fx(PF_Cmd_PARAMS_SETUP,&in,&out,p,nullptr,nullptr) && added==knobCount && out.num_params==knobCount+1);
     constexpr int W=129,H=73;
     Pixel src[H][W+2]{}, dst[H][W+3]{};
     for(int y=0;y<H;y++) for(int x=0;x<W;x++){
@@ -156,13 +157,25 @@ static void spatial(const char* file,Kind kind) {
         render(1499); assert(std::abs(int(dst[32][64].red)-int(src[32][64].red))<=1);
         render(1500); assert(same());
         set(2,0);
-    }else{
+    }else if(kind==Kind::Chromatic){
         set(3,0); render(0);
         assert(dst[32][64].red==src[32][58].red && dst[32][64].blue==src[32][70].blue);
         assert(dst[32][64].green==src[32][64].green);
         set(3,100); render(0);
         assert(!memcmp(&dst[36][64],&src[36][64],sizeof(Pixel)));
         set(6,0); render(0); assert(same()); set(6,100);
+    }else{
+        assert(dst[36][64].red == src[36][64].red);
+        assert(dst[36][128].red < src[36][128].red);
+        set(1,100); set(3,0); set(5,100);
+        params[7].u.cd.value = {255,255,0,0};
+        render(0);
+        assert(dst[36][128].blue == peak);
+        assert(dst[36][64].red == peak && dst[36][64].green == 0);
+        assert(dst[1][1].red == peak/2);
+        set(4,400);
+        render(0);
+        assert(dst[36][64].red == src[36][64].red);
     }
     set(1,0); render(0); assert(same());
     input.width=input.height=output.width=output.height=1;
@@ -184,4 +197,6 @@ int main(){
         check<PF_Pixel8,255>(file,pulse);
         check<PF_Pixel16,32768>(file,pulse);
     }
+    spatial<PF_Pixel8,255>("bin/MR2Vignette.aex", Kind::Vignette);
+    spatial<PF_Pixel16,32768>("bin/MR2Vignette.aex", Kind::Vignette);
 }

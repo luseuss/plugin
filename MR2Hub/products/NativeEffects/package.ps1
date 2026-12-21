@@ -1,5 +1,5 @@
-﻿param([string]$SdkRoot = $env:AE_SDK_ROOT,
-      [ValidateSet('Pulse','Duotone','Atmosphere','ImpactShake','Chromatic')]
+param([string]$SdkRoot = $env:AE_SDK_ROOT,
+      [ValidateSet('Pulse','Duotone','Atmosphere','ImpactShake','Chromatic','Vignette')]
       [string[]]$Effects = @('Atmosphere','ImpactShake','Chromatic'))
 $ErrorActionPreference = 'Stop'
 $env:AE_SDK_ROOT = (Resolve-Path $SdkRoot).Path
@@ -17,6 +17,7 @@ $info = @{
     Chromatic = @('Chromatic','색수차','빨강과 파랑 채널을 반대 방향으로 이동합니다. 직선형과 방사형 색수차를 혼합합니다.')
     Pulse = @('Pulse','빛 효과','설정한 BPM에 맞춰 레이어를 부드럽게 밝힙니다.')
     Duotone = @('Duotone','색보정','그림자와 하이라이트에 두 색을 입힙니다.')
+    Vignette = @('Vignette','빛 효과','가장자리를 어둡게 하거나 색을 입힙니다. 중심, 타원 비율, 반경과 경계의 부드러움을 조절합니다.')
 }
 foreach ($effect in $Effects) {
     $file = "MR2$effect.aex"

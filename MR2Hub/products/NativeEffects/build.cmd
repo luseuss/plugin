@@ -11,6 +11,7 @@ call :effect Duotone /DDUOTONE || exit /b 1
 call :effect Atmosphere /DATMOSPHERE || exit /b 1
 call :effect ImpactShake /DIMPACT || exit /b 1
 call :effect Chromatic /DCHROMATIC || exit /b 1
+call :effect Vignette /DVIGNETTE || exit /b 1
 cl /nologo /EHsc /std:c++17 /MT /DMSWindows /DWIN32 /D_WINDOWS Checks.cpp /Fobin\Checks.obj /Fe:bin\Checks.exe || exit /b 1
 bin\Checks.exe || exit /b 1
 exit /b 0

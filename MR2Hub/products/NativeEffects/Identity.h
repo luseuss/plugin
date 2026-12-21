@@ -9,6 +9,9 @@
 #elif defined(CHROMATIC)
 #define FX_NAME "MR2 Chromatic"
 #define FX_FLAGS 0x02000000
+#elif defined(VIGNETTE)
+#define FX_NAME "MR2 Vignette"
+#define FX_FLAGS 0x02000000
 #elif defined(PULSE)
 #define FX_NAME "MR2 Pulse"
 #define FX_FLAGS 0x02000404

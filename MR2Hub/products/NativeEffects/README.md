@@ -1,6 +1,15 @@
 # MR2 Native Effects 0.1.0
 
-Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 빌드했습니다. 다섯 효과 모두 8/16 bpc용이며 32 bpc 부동소수점 처리는 지원하지 않습니다. 실제 AE에서의 로딩과 렌더링은 아직 확인하지 않았습니다.
+Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 빌드했습니다. 여섯 효과 모두 8/16 bpc용이며 32 bpc 부동소수점 처리는 지원하지 않습니다. 실제 AE에서의 로딩과 렌더링은 아직 확인하지 않았습니다.
+
+## MR2 Vignette
+
+레이어 중심부를 유지하면서 가장자리를 어둡게 하거나 원하는 색으로 물들입니다. 원본 알파를 유지합니다.
+
+- **Strength**는 색 혼합 강도입니다. 0이면 원본이 유지됩니다.
+- **Radius**는 원본이 유지되는 타원의 반경입니다. **Feather**가 클수록 색이 천천히 섞이며 0이면 경계가 선명합니다.
+- **Width / Height**는 레이어 비율을 기준으로 타원을 가로로 늘리거나 줄입니다. **Center X/Y**로 타원의 위치를 정하고 **Edge Color**로 가장자리 색을 지정합니다.
+- 인물 사진에서 피사체가 화면 오른쪽에 있으면 Center X 65, Radius 55, Feather 65, Strength 50으로 시작하세요.
 
 ## MR2 Atmosphere
 
@@ -54,8 +63,8 @@ Windows x64용 After Effects 2026 네이티브 효과입니다. AE 26.5 SDK로 �
 
 ## 개발 및 배포
 
-Windows x64용 Visual Studio 개발자 명령 프롬프트에서 AE_SDK_ROOT를 Examples 폴더의 상위 경로로 지정하고 build.cmd를 실행합니다. bin에 .aex 다섯 개가 생기고 Checks.exe가 각 바이너리의 진입점과 PiPL 리소스, 매개변수 등록, 픽셀 결과를 검사합니다.
+Windows x64용 Visual Studio 개발자 명령 프롬프트에서 AE_SDK_ROOT를 Examples 폴더의 상위 경로로 지정하고 build.cmd를 실행합니다. bin에 .aex 여섯 개가 생기고 Checks.exe가 각 바이너리의 진입점과 PiPL 리소스, 매개변수 등록, 픽셀 결과를 검사합니다.
 
-x64 개발자 PowerShell에서 .\package.ps1 -SdkRoot <SDK 경로>를 실행하면 빌드와 검사를 거친 뒤 MR2Hub/packages/native에 신규 3종 패키지를 생성합니다. -Effects 매개변수로 필요한 효과만 지정할 수 있습니다. bin/catalog.preview.json은 검토용이며 공개 카탈로그를 자동으로 덮어쓰지 않습니다.
+x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Vignette`를 실행하면 빌드와 검사를 거친 뒤 `MR2Hub/packages/native/MR2-Vignette-0.1.0.mr2`를 생성합니다. `bin/catalog.preview.json`은 공개 카탈로그에 반영하기 전 검토용입니다.
 
 저장소 루트에서 dotnet run --project MR2Hub/tests/NativeChecks.csproj -c Release로 임시 폴더 설치와 제거를 검사합니다. 실행 전 AE를 종료하세요. 배포 시 실제 빌드의 SHA-256과 패키지 URL을 확인하고 검토한 항목만 최신 공개 카탈로그에 병합하세요.
