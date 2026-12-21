@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.21.4",
-  "generatedUtc": "2026-12-21T08:48:24Z",
+  "catalogVersion": "2026.12.21.5",
+  "generatedUtc": "2026-12-21T09:41:18Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -109,6 +109,18 @@
       "installTarget": "ae-native-effect",
       "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/4976c5e41127881c15606ae4e3a96010129d5c55/MR2Hub/packages/native/MR2-Bokeh-0.1.0.mr2",
       "sha256": "c425efe8fb3cb729097e6d0bad760676b763bc4787f9b0c0415110458033bdf4",
+      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+    },
+    {
+      "id": "mr2.bokehoverlay.native",
+      "name": "MR2 Bokeh Overlay",
+      "version": "0.1.0",
+      "description": "원본 위에 원형 빛망울을 생성합니다. 투명 배경으로 빛망울만 출력할 수도 있습니다.",
+      "category": "빛 효과",
+      "hostRange": "After Effects 26.x",
+      "installTarget": "ae-native-effect",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/5a3e8b21c446645bd18e6050f5f7ea68d92e6454/MR2Hub/packages/native/MR2-BokehOverlay-0.1.0.mr2",
+      "sha256": "cb4eda7874f3815397048458e2b9f5c089ea25be61ee276b57287259be0e58e4",
       "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
     }
   ]
