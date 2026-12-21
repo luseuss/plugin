@@ -5,6 +5,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/MR2Hub.App/GlobalUsings.cs;../src/MR2Hub.App/Models/*.cs;../src/MR2Hub.App/Services/*.cs" Exclude="../src/MR2Hub.App/Services/HubUpdateService.cs" />
+    <Compile Include="../src/MR2Hub.App/GlobalUsings.cs;../src/MR2Hub.App/Models/*.cs;../src/MR2Hub.App/Services/*.cs" />
   </ItemGroup>
 </Project>

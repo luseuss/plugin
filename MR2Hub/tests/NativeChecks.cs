@@ -11,6 +11,25 @@ internal static class NativeChecks
 
     static async Task Main()
     {
+        var dataBytes = new byte[350000];
+        foreach (long? length in new long?[] { dataBytes.Length, null })
+        {
+            using var output = new MemoryStream();
+            var reports = new List<long>();
+            await HubUpdateService.CopyWithProgressAsync(new MemoryStream(dataBytes), output, length,
+                (received, expected) => { Require(expected == length, "Size changed"); reports.Add(received); }, CancellationToken.None);
+            Require(reports.First() == 0 && reports.Last() == dataBytes.Length && output.Length == dataBytes.Length, "Progress");
+        }
+        foreach (long invalid in new long[] { 1, dataBytes.Length + 1, 250_000_001 })
+        {
+            try
+            {
+                await HubUpdateService.CopyWithProgressAsync(new MemoryStream(dataBytes), Stream.Null, invalid, (_, _) => {}, CancellationToken.None);
+                throw new Exception("Invalid size accepted");
+            }
+            catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException) { }
+        }
+        Console.WriteLine("PASS download progress, missing content length, truncated and oversized downloads");
         var zip = Path.GetFullPath("MR2Hub/packages/native/MR2-Shimmer-Native-0.1.0.mr2");
         Require(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))) ==
             "0AE1A7AF7F64A2FD9D3B5150BFF2C38A85FF6B557B47F419AF5FAE24FA649EB6", "Unexpected fixture");

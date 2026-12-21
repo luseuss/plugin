@@ -40,8 +40,7 @@ public partial class MainWindow : Window
             AeInstallationsList.ItemsSource = installations;
             AeCountText.Text = installations.Count.ToString();
             AeEmptyText.Visibility = installations.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            await CheckHubUpdateAsync();
-            await RefreshCatalogAsync(showMessage: false);
+            await RefreshAllAsync(false);
         }
         catch (Exception ex)
         {
@@ -49,31 +48,79 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task CheckHubUpdateAsync()
+    private bool _updating;
+    private readonly System.Windows.Media.Brush _normalBanner = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(227, 244, 241));
+
+    private void ShowUpdate(string title, string details, double? progress = null, bool error = false)
     {
+        HubStage.Text = title;
+        HubUpdateDetailsText.Text = details;
+        HubUpdateBanner.Background = error ? System.Windows.Media.Brushes.MistyRose : _normalBanner;
+        HubStage.Foreground = error ? System.Windows.Media.Brushes.DarkRed : System.Windows.Media.Brushes.Teal;
+        HubProgress.Visibility = progress.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        HubProgress.IsIndeterminate = progress < 0;
+        HubProgress.Value = Math.Clamp(progress ?? 0, 0, 100);
+    }
+
+    private async Task RefreshAllAsync(bool manual)
+    {
+        if (_updating) return;
+        RefreshCatalogButton.IsEnabled = false;
+        RefreshCatalogButton.Content = "확인 중…";
+        InstallHubUpdateButton.Visibility = Visibility.Collapsed;
+        var current = _hubUpdateService.CurrentVersion;
+        var expected = Environment.GetEnvironmentVariable("MR2_EXPECTED_VERSION");
+        Environment.SetEnvironmentVariable("MR2_EXPECTED_VERSION", null);
+        if (!manual && expected != null)
+        {
+            var ok = expected == current;
+            MessageBox.Show(this, ok ? $"MR2 Hub {current} 업데이트가 완료됐습니다." :
+                $"파일을 교체하지 못했습니다. 현재 {current} 버전입니다. 다른 허브 창을 모두 닫고 폴더 쓰기 권한을 확인한 뒤 다시 시도하세요.",
+                "MR2 Hub", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        ShowUpdate("허브 업데이트 확인 중", $"현재 버전 {current}  ·  GitHub 프리뷰 확인 중", -1);
         try
         {
             _availableHubUpdate = await _hubUpdateService.CheckForUpdateAsync();
             if (_availableHubUpdate is null)
+                ShowUpdate($"최신 버전 사용 중  ·  {current}", $"마지막 확인 {DateTime.Now:HH:mm:ss}  ·  허브를 업데이트할 필요가 없습니다.");
+            else
             {
-                HubUpdateBanner.Visibility = Visibility.Collapsed;
-                return;
+                ShowUpdate($"새 버전이 있습니다  ·  {current} → {_availableHubUpdate.Version}", "설치하면 기존 버전을 백업하고 허브를 자동으로 다시 시작합니다.");
+                InstallHubUpdateButton.Visibility = Visibility.Visible;
             }
-
-            HubUpdateDetailsText.Text = $"현재 {_hubUpdateService.CurrentVersion} → 최신 {_availableHubUpdate.Version} · {_availableHubUpdate.Changelog}";
-            HubUpdateBanner.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
             _availableHubUpdate = null;
-            HubUpdateBanner.Visibility = Visibility.Collapsed;
-            Debug.WriteLine($"Hub update check failed: {ex}");
+            ShowUpdate($"업데이트 확인 실패  ·  현재 {current}", $"업데이트 확인을 다시 눌러 주세요. {ex.Message}", error: true);
         }
+        try { await RefreshCatalogAsync(manual); }
+        finally
+        {
+            RefreshCatalogButton.Content = "업데이트 확인";
+            RefreshCatalogButton.IsEnabled = !_updating;
+        }
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (_updating)
+        {
+            e.Cancel = true;
+            MessageBox.Show(this, "업데이트 중입니다. 설치가 끝나면 허브가 자동으로 다시 시작됩니다.", "MR2 Hub");
+        }
+        base.OnClosing(e);
     }
 
     private async void InstallHubUpdate_Click(object sender, RoutedEventArgs e)
     {
-        if (_availableHubUpdate is null) return;
+        if (_availableHubUpdate is null || _updating) return;
+        if (HubUpdateService.OtherInstanceRunning())
+        {
+            ShowUpdate("업데이트 대기 중", "다른 MR2 Hub 창을 모두 닫은 뒤 이 창에서 다시 설치를 눌러 주세요.", error: true);
+            return;
+        }
         var manifest = _availableHubUpdate;
         if (MessageBox.Show(this,
                 $"MR2 Hub {manifest.Version} 업데이트를 설치합니다.\n\n{manifest.Changelog}\n\n현재 실행 파일은 같은 폴더에 MR2Hub.exe.previous.exe로 백업됩니다. 계속할까요?",
@@ -83,6 +130,10 @@ public partial class MainWindow : Window
         string? updaterPath = null;
         try
         {
+            _updating = true;
+            RefreshCatalogButton.IsEnabled = EnvironmentLink.IsEnabled = PackagesList.IsEnabled = false;
+            InstallHubUpdateButton.Visibility = Visibility.Collapsed;
+            ShowUpdate("1 / 3   다운로드 준비 중", $"MR2 Hub {manifest.Version}  ·  서버에 연결하고 있습니다.", -1);
             var targetPath = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(targetPath) || !Path.GetFileName(targetPath).Equals("MR2Hub.exe", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("현재 실행 파일 위치를 확인할 수 없습니다. MR2Hub.exe를 직접 실행해 주세요.");
@@ -92,19 +143,31 @@ public partial class MainWindow : Window
             await File.WriteAllTextAsync(probePath, string.Empty);
             File.Delete(probePath);
 
-            InstallHubUpdateButton.IsEnabled = false;
-            HubUpdateDetailsText.Text = $"MR2 Hub {manifest.Version} 다운로드 및 무결성 확인 중...";
             downloadedPath = Path.Combine(targetDirectory, $".MR2Hub-{manifest.Version}-{Guid.NewGuid():N}.update");
-            await _hubUpdateService.DownloadAndVerifyAsync(manifest, downloadedPath);
+            await _hubUpdateService.DownloadAndVerifyAsync(manifest, downloadedPath, (received, total) =>
+            {
+                var amount = $"{received / 1_000_000d:F1} MB";
+                var percent = total is > 0 ? 100d * received / total.Value : -1;
+                if (percent >= 0) amount += $" / {total / 1_000_000d:F1} MB  ·  {Math.Floor(percent)}%";
+                ShowUpdate($"1 / 3   MR2 Hub {manifest.Version} 다운로드 중", amount, percent);
+            }, () => ShowUpdate("2 / 3   다운로드 완료", "설치 파일의 SHA-256을 검증하고 있습니다.", -1));
 
+            if (HubUpdateService.OtherInstanceRunning())
+                throw new InvalidOperationException("다른 허브 창을 닫은 후 다시 설치해 주세요.");
             updaterPath = HubUpdateService.CreateUpdaterScript(targetPath);
-            HubUpdateService.StartUpdater(updaterPath, downloadedPath, targetPath, Environment.ProcessId);
+            ShowUpdate("3 / 3   검증 완료 · 재시작 준비 중", $"기존 버전을 백업하고 {manifest.Version} 버전으로 다시 시작합니다. 창이 잠시 닫힙니다.", 100);
+            await Task.Delay(1500);
+            HubUpdateService.StartUpdater(updaterPath, downloadedPath, targetPath, Environment.ProcessId, manifest.Version);
+            _updating = false;
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
-            InstallHubUpdateButton.IsEnabled = true;
-            HubUpdateDetailsText.Text = $"업데이트를 적용하지 못했습니다. 기존 허브는 그대로 유지됩니다. ({ex.Message})";
+            _updating = false;
+            RefreshCatalogButton.IsEnabled = EnvironmentLink.IsEnabled = PackagesList.IsEnabled = true;
+            InstallHubUpdateButton.Visibility = Visibility.Visible;
+            InstallHubUpdateButton.Content = "다시 설치";
+            ShowUpdate("업데이트 실패 · 기존 버전 유지", ex.Message, error: true);
             MessageBox.Show(this, ex.Message, "MR2 Hub 업데이트 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
             if (downloadedPath is not null) try { File.Delete(downloadedPath); } catch { }
             if (updaterPath is not null) try { File.Delete(updaterPath); } catch { }
@@ -113,8 +176,7 @@ public partial class MainWindow : Window
 
     private async void RefreshCatalog_Click(object sender, RoutedEventArgs e)
     {
-        await CheckHubUpdateAsync();
-        await RefreshCatalogAsync(showMessage: true);
+        await RefreshAllAsync(true);
     }
 
     private async Task RefreshCatalogAsync(bool showMessage)
@@ -144,7 +206,6 @@ public partial class MainWindow : Window
         }
         finally
         {
-            RefreshCatalogButton.IsEnabled = true;
             await RefreshPluginCardsAsync();
         }
     }

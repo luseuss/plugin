@@ -14,7 +14,7 @@ public sealed class HubUpdateService
     private const string ReleaseDownloadPrefix = "https://github.com/luseuss/plugin/releases/download/";
     private static readonly HttpClient Http = CreateClient();
 
-    public string CurrentVersion => typeof(App).Assembly.GetName().Version is { } version
+    public string CurrentVersion => typeof(HubUpdateService).Assembly.GetName().Version is { } version
         ? $"{version.Major}.{version.Minor}.{version.Build}"
         : "0.0.0";
 
@@ -30,7 +30,7 @@ public sealed class HubUpdateService
             .Where(item => item.Prerelease && item.TagName.StartsWith("mr2hub-preview-", StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(item => item.PublishedAt)
             .FirstOrDefault();
-        if (release is null) return null;
+        if (release is null) throw new InvalidDataException("공개된 프리뷰를 찾지 못했습니다.");
 
         var manifestAsset = release.Assets.FirstOrDefault(asset => asset.Name.Equals("latest.json", StringComparison.OrdinalIgnoreCase));
         if (manifestAsset is null || !Uri.TryCreate(manifestAsset.BrowserDownloadUrl, UriKind.Absolute, out var manifestUri) || manifestUri.Scheme != Uri.UriSchemeHttps)
@@ -51,25 +51,62 @@ public sealed class HubUpdateService
         return Version.Parse(manifest.Version) > Version.Parse(CurrentVersion) ? manifest : null;
     }
 
-    public async Task<string> DownloadAndVerifyAsync(HubUpdateManifest manifest, string destination)
+    public static bool OtherInstanceRunning()
     {
-        using var response = await Http.GetAsync(manifest.DownloadUrl, HttpCompletionOption.ResponseHeadersRead);
-        response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentLength is > 250_000_000)
-            throw new InvalidDataException("업데이트 파일이 허용 크기(250 MB)를 초과합니다.");
-
-        await using (var input = await response.Content.ReadAsStreamAsync())
-        await using (var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
-            await input.CopyToAsync(output);
-
-        await using var verifyStream = File.OpenRead(destination);
-        var hash = Convert.ToHexString(await SHA256.HashDataAsync(verifyStream)).ToLowerInvariant();
-        if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(hash), Convert.FromHexString(manifest.Sha256)))
+        using var current = Process.GetCurrentProcess();
+        var peers = Process.GetProcessesByName(current.ProcessName);
+        try
         {
-            File.Delete(destination);
-            throw new InvalidDataException("허브 업데이트 실행 파일의 SHA-256이 서버 정보와 일치하지 않습니다.");
+            return peers.Any(p => p.Id != current.Id && !p.HasExited && p.SessionId == current.SessionId);
         }
-        return destination;
+        finally { foreach (var peer in peers) peer.Dispose(); }
+    }
+
+    public async Task DownloadAndVerifyAsync(HubUpdateManifest manifest, string destination,
+        Action<long, long?> report, Action verifying)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+        var token = timeout.Token;
+        using var response = await Http.GetAsync(manifest.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        var total = response.Content.Headers.ContentLength;
+        await using (var input = await response.Content.ReadAsStreamAsync(token))
+        await using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
+            await CopyWithProgressAsync(input, output, total, report, token);
+
+        verifying();
+        await using var verifyStream = File.OpenRead(destination);
+        var hash = await SHA256.HashDataAsync(verifyStream, token);
+        if (!CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(manifest.Sha256)))
+            throw new InvalidDataException("다운로드한 파일의 SHA-256이 다릅니다. 다시 다운로드하세요.");
+    }
+
+    internal static async Task CopyWithProgressAsync(Stream input, Stream output, long? total,
+        Action<long, long?> report, CancellationToken token)
+    {
+        const int limit = 250_000_000;
+        if (total is > limit) throw new InvalidDataException("업데이트 파일이 250 MB를 초과합니다.");
+        var buffer = new byte[131072];
+        long received = 0;
+        var timer = Stopwatch.StartNew();
+        report(0, total);
+        while (true)
+        {
+            var n = await input.ReadAsync(buffer.AsMemory(), token);
+            if (n == 0) break;
+            received += n;
+            if (received > limit || received > total)
+                throw new InvalidDataException("다운로드 크기가 허용 범위를 벗어났습니다.");
+            await output.WriteAsync(buffer.AsMemory(0, n), token);
+            if (timer.ElapsedMilliseconds >= 100)
+            {
+                report(received, total);
+                timer.Restart();
+            }
+        }
+        if (received == 0 || (total.HasValue && received != total))
+            throw new EndOfStreamException("다운로드가 중단됐습니다. 다시 시도하세요.");
+        report(received, total);
     }
 
     public static string CreateUpdaterScript(string targetPath)
@@ -89,19 +126,23 @@ public sealed class HubUpdateService
             "exit /b 1\r\n" +
             ":APPLY\r\n" +
             "copy /y \"%MR2_TARGET%\" \"%MR2_BACKUP%\" >nul\r\n" +
-            "if errorlevel 1 exit /b 2\r\n" +
+            "if errorlevel 1 goto FAILED\r\n" +
             "copy /y \"%MR2_SOURCE%\" \"%MR2_NEXT%\" >nul\r\n" +
-            "if errorlevel 1 exit /b 3\r\n" +
+            "if errorlevel 1 goto FAILED\r\n" +
             "move /y \"%MR2_NEXT%\" \"%MR2_TARGET%\" >nul\r\n" +
-            "if errorlevel 1 (copy /y \"%MR2_BACKUP%\" \"%MR2_TARGET%\" >nul & exit /b 4)\r\n" +
+            "if errorlevel 1 goto FAILED\r\n" +
             "start \"\" \"%MR2_TARGET%\"\r\n" +
             "del /q \"%MR2_SOURCE%\" >nul 2>&1\r\n" +
+            "goto DONE\r\n" +
+            ":FAILED\r\n" +
+            "start \"\" \"%MR2_TARGET%\"\r\n" +
+            ":DONE\r\n" +
             "del /q \"%~f0\" >nul 2>&1\r\n";
         File.WriteAllText(scriptPath, script, System.Text.Encoding.ASCII);
         return scriptPath;
     }
 
-    public static void StartUpdater(string scriptPath, string sourcePath, string targetPath, int processId)
+    public static void StartUpdater(string scriptPath, string sourcePath, string targetPath, int processId, string expectedVersion)
     {
         var start = new ProcessStartInfo
         {
@@ -113,6 +154,7 @@ public sealed class HubUpdateService
             WindowStyle = ProcessWindowStyle.Hidden
         };
         start.Environment["MR2_PID"] = processId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        start.Environment["MR2_EXPECTED_VERSION"] = expectedVersion;
         start.Environment["MR2_SOURCE"] = sourcePath;
         start.Environment["MR2_TARGET"] = targetPath;
         if (Process.Start(start) is null)
