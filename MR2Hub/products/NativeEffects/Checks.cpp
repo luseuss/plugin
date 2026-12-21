@@ -86,7 +86,7 @@ static void check(const char* file, bool pulse) {
     printf("PASS %s %d bpc\n",file,peak==255?8:16);
 }
 
-enum class Kind { Atmosphere, Impact, Chromatic, Vignette, Bokeh };
+enum class Kind { Atmosphere, Impact, Chromatic, Vignette, Overlay, Bokeh };
 
 template<typename Pixel,int peak>
 static void spatial(const char* file,Kind kind) {
@@ -106,7 +106,7 @@ static void spatial(const char* file,Kind kind) {
     assert(out.my_version==32769 && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
     assert(!(out.out_flags & PF_OutFlag_PIX_INDEPENDENT));
     assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind==Kind::Atmosphere || kind==Kind::Impact));
-    const int knobCount = kind == Kind::Vignette ? 7 : 6;
+    const int knobCount = kind == Kind::Vignette || kind == Kind::Overlay ? 7 : 6;
     assert(!fx(PF_Cmd_PARAMS_SETUP,&in,&out,p,nullptr,nullptr) && added==knobCount && out.num_params==knobCount+1);
     constexpr int W=129,H=73;
     Pixel src[H][W+2]{}, dst[H][W+3]{};
@@ -131,7 +131,7 @@ static void spatial(const char* file,Kind kind) {
         assert(dst[0][W].alpha==17);
         for(int y=0;y<H;y++) for(int x=0;x<W;x++){
             const auto a=dst[y][x];
-            if(kind!=Kind::Impact) assert(a.alpha==src[y][x].alpha);
+            if(kind!=Kind::Impact && kind!=Kind::Overlay) assert(a.alpha==src[y][x].alpha);
             assert(a.red<=a.alpha && a.green<=a.alpha && a.blue<=a.alpha);
         }
     };
@@ -140,8 +140,33 @@ static void spatial(const char* file,Kind kind) {
         return true;
     };
     auto set=[&](int id,double v){params[id].u.fs_d.value=v;};
+    if (kind == Kind::Overlay) params[6].u.cd.value=params[6].u.cd.dephault;
     render(0); assert(!same());
-    if (kind == Kind::Bokeh) {
+    if (kind == Kind::Overlay) {
+        set(2,9);
+        params[6].u.cd.value={255,255,180,0};
+        render(0);
+        bool brighter=false;
+        for(int y=0;y<H;y++) for(int x=0;x<W;x++){
+            assert(dst[y][x].blue==src[y][x].blue);
+            brighter |= dst[y][x].red>src[y][x].red;
+        }
+        assert(brighter);
+        params[7].u.bd.value=1;
+        render(0);
+        int lit=0;
+        for(auto& row:dst) for(int x=0;x<W;x++) lit+=row[x].alpha>0;
+        assert(lit>0 && lit<W*H);
+        Pixel copy[H][W+3];
+        memcpy(copy,dst,sizeof(dst));
+        render(1000);
+        assert(!memcmp(copy,dst,sizeof(dst)));
+        set(5,17); render(0);
+        assert(memcmp(copy,dst,sizeof(dst)));
+        params[7].u.bd.value=0;
+        set(3,0); render(0); assert(same());
+        set(3,28);
+    }else if (kind == Kind::Bokeh) {
         set(2, 0);
         render(0);
         assert(same());
@@ -209,6 +234,8 @@ static void spatial(const char* file,Kind kind) {
 }
 
 int main(){
+    spatial<PF_Pixel8,255>("bin/MR2BokehOverlay.aex", Kind::Overlay);
+    spatial<PF_Pixel16,32768>("bin/MR2BokehOverlay.aex", Kind::Overlay);
     for(auto kind:{Kind::Atmosphere,Kind::Impact,Kind::Chromatic}){
         const char* file=kind==Kind::Atmosphere?"bin/MR2Atmosphere.aex":
             kind==Kind::Impact?"bin/MR2ImpactShake.aex":"bin/MR2Chromatic.aex";

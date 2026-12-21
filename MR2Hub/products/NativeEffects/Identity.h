@@ -9,6 +9,9 @@
 #elif defined(CHROMATIC)
 #define FX_NAME "MR2 Chromatic"
 #define FX_FLAGS 0x02000000
+#elif defined(BOKEH_OVERLAY)
+#define FX_NAME "MR2 Bokeh Overlay"
+#define FX_FLAGS 0x02000000
 #elif defined(BOKEH)
 #define FX_NAME "MR2 Bokeh"
 #define FX_FLAGS 0x02000000

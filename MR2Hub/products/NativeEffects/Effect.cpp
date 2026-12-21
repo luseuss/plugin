@@ -11,7 +11,9 @@
 
 static_assert(PF_VERSION(0, 1, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
 static_assert(PF_OutFlag2_SUPPORTS_THREADED_RENDERING == FX_FLAGS2);
-#if defined(BOKEH)
+#if defined(BOKEH_OVERLAY)
+#include "BokehOverlay.h"
+#elif defined(BOKEH)
 #include "Bokeh.h"
 #elif defined(VIGNETTE)
 #include "Vignette.h"

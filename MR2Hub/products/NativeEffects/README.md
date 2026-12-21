@@ -77,3 +77,9 @@ Windows x64용 Visual Studio 개발자 명령 프롬프트에서 AE_SDK_ROOT를 
 x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Bokeh`를 실행하면 빌드와 검사를 거친 뒤 `MR2Hub/packages/native/MR2-Bokeh-0.1.0.mr2`를 생성합니다. `bin/catalog.preview.json`은 공개 카탈로그에 반영하기 전 검토용입니다.
 
 저장소 루트에서 dotnet run --project MR2Hub/tests/NativeChecks.csproj -c Release로 임시 폴더 설치와 제거를 검사합니다. 실행 전 AE를 종료하세요. 배포 시 실제 빌드의 SHA-256과 패키지 URL을 확인하고 검토한 항목만 최신 공개 카탈로그에 병합하세요.
+
+## MR2 Bokeh Overlay
+
+AE 26.x Windows x64, 8/16 bpc. 일러스트에 직접 적용하면 원본 위에 Screen 방식으로 빛망울을 합성한다. 별도 전경으로 쓰려면 컴포지션 크기의 솔리드를 맨 위에 놓고 효과 적용 후 Lights Only를 켠 뒤 레이어 모드를 Screen으로 지정한다. AE 셰이프 레이어를 생성하지 않는다.
+
+Lights는 개수, Radius는 기준 반경, Softness는 가장자리 흐림, Seed는 고정 배치, Light Color와 Opacity는 색과 불투명도다. 움직임은 전경 레이어의 위치로 조절한다. 빌드 시 package.ps1의 -Effects BokehOverlay를 사용한다.
