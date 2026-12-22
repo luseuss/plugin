@@ -1,4 +1,8 @@
+#if defined(BOKEH_OVERLAY)
+#define FX_VERSION 34817
+#else
 #define FX_VERSION 32769
+#endif
 #define FX_FLAGS2 0x08000000
 #if defined(ATMOSPHERE)
 #define FX_NAME "MR2 Atmosphere"
@@ -11,7 +15,7 @@
 #define FX_FLAGS 0x02000000
 #elif defined(BOKEH_OVERLAY)
 #define FX_NAME "MR2 Bokeh Overlay"
-#define FX_FLAGS 0x02000000
+#define FX_FLAGS 0x02000004
 #elif defined(BOKEH)
 #define FX_NAME "MR2 Bokeh"
 #define FX_FLAGS 0x02000000

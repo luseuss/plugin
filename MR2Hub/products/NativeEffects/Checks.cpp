@@ -8,10 +8,10 @@
 #include <filesystem>
 
 using Entry = PF_Err(*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[], PF_LayerDef*, void*);
-static PF_ParamDef params[8];
+static PF_ParamDef params[10];
 static int added;
 static PF_Err add(PF_ProgPtr, PF_ParamIndex index, PF_ParamDefPtr def) {
-    assert(index == -1 && added < 7);
+    assert(index == -1 && added < 9);
     ++added;
     assert(def->uu.id == added);
     params[added] = *def;
@@ -97,16 +97,16 @@ static void spatial(const char* file,Kind kind) {
     assert(fx);
     PF_InData in{};
     PF_OutData out{};
-    PF_ParamDef* p[8];
-    for(int i=0;i<8;++i) p[i]=&params[i];
+    PF_ParamDef* p[10];
+    for(int i=0;i<10;++i) p[i]=&params[i];
     added=0;
     in.inter.add_param=add;
     in.time_scale=1000;
     assert(!fx(PF_Cmd_GLOBAL_SETUP,&in,&out,p,nullptr,nullptr));
-    assert(out.my_version==32769 && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
+    assert(out.my_version==(kind==Kind::Overlay ? 34817 : 32769) && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
     assert(!(out.out_flags & PF_OutFlag_PIX_INDEPENDENT));
-    assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind==Kind::Atmosphere || kind==Kind::Impact));
-    const int knobCount = kind == Kind::Vignette || kind == Kind::Overlay ? 7 : 6;
+    assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind==Kind::Atmosphere || kind==Kind::Impact || kind==Kind::Overlay));
+    const int knobCount = kind == Kind::Overlay ? 9 : kind == Kind::Vignette ? 7 : 6;
     assert(!fx(PF_Cmd_PARAMS_SETUP,&in,&out,p,nullptr,nullptr) && added==knobCount && out.num_params==knobCount+1);
     constexpr int W=129,H=73;
     Pixel src[H][W+2]{}, dst[H][W+3]{};
@@ -161,6 +161,17 @@ static void spatial(const char* file,Kind kind) {
         memcpy(copy,dst,sizeof(dst));
         render(1000);
         assert(!memcmp(copy,dst,sizeof(dst)));
+        assert(params[8].u.fs_d.value==0 && params[9].u.fs_d.value==.25);
+        set(8,100);
+        render(1000); assert(memcmp(copy,dst,sizeof(dst)));
+        memcpy(copy,dst,sizeof(dst));
+        render(2000); assert(memcmp(copy,dst,sizeof(dst)));
+        render(5000); assert(!memcmp(copy,dst,sizeof(dst)));
+        set(9,.5);
+        render(500); assert(!memcmp(copy,dst,sizeof(dst)));
+        render(-1500); assert(!memcmp(copy,dst,sizeof(dst)));
+        set(8,0); render(0);
+        memcpy(copy,dst,sizeof(dst));
         set(5,17); render(0);
         assert(memcmp(copy,dst,sizeof(dst)));
         params[7].u.bd.value=0;

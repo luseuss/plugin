@@ -1,5 +1,5 @@
 #pragma once
-enum { Source, Opacity, Size, Lights, Softness, Seed, Tint, Only, Count };
+enum { Source, Opacity, Size, Lights, Softness, Seed, Tint, Only, BreathAmount, BreathSpeed, Count };
 
 static PF_Err setup(PF_InData* in_data, PF_OutData* out_data) {
     PF_ParamDef def;
@@ -10,6 +10,8 @@ static PF_Err setup(PF_InData* in_data, PF_OutData* out_data) {
     PF_ADD_FLOAT_SLIDERX("Seed",0,99999,0,999,12,0,0,0,Seed);
     PF_ADD_COLOR("Light Color",255,222,170,Tint);
     PF_ADD_CHECKBOX("Lights Only","Transparent Background",0,0,Only);
+    PF_ADD_FLOAT_SLIDERX("Breathing (%)",0,100,0,100,0,1,0,0,BreathAmount);
+    PF_ADD_FLOAT_SLIDERX("Breath Speed (Hz)",0.01,5,0.01,1,0.25,2,0,0,BreathSpeed);
     out_data->num_params = Count;
     return PF_Err_NONE;
 }
@@ -37,13 +39,18 @@ static PF_Err render(PF_InData* in_data, PF_ParamDef* params[], PF_LayerDef* out
         state = state*1664525u + 1013904223u;
         return (state >> 8) / 16777216.;
     };
+    const double seconds = in_data->time_scale ? double(in_data->current_time)/in_data->time_scale : 0.;
+    const double phase = 6.283185307179586 * std::remainder(seconds*value(BreathSpeed),1.);
+    const double amount = value(BreathAmount)*.01;
     // Draw each disc only inside its feathered bounds. No time-dependent noise.
     for (int i=0; i<int(value(Lights)+.5); ++i) {
         const double cx=random01()*w, cy=random01()*h;
-        const double radius=value(Size)*(.25+.95*random01());
+        // Offset each light without consuming extra seeded random values.
+        const double wave=amount ? amount*std::sin(phase+i*2.399963229728653) : 0.;
+        const double radius=value(Size)*(.25+.95*random01())*(1.+.25*wave);
         const double rx=radius*scale(in_data->downsample_x), ry=radius*scale(in_data->downsample_y);
         const double edge=std::max(.65/std::min(rx,ry),value(Softness)*.008);
-        const double strength=value(Opacity)*.01*(.28+.68*random01());
+        const double strength=std::min(1.,value(Opacity)*.01*(.28+.68*random01())*(1.+.5*wave));
         const int left=std::max(0,int(cx-rx*(1+edge)));
         const int right=std::min(w,int(std::ceil(cx+rx*(1+edge))));
         const int bottom=std::min(h,int(std::ceil(cy+ry*(1+edge))));

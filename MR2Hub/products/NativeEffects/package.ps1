@@ -10,9 +10,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $hub = (Resolve-Path "$PSScriptRoot\..\..").Path
 $utf8 = [Text.UTF8Encoding]::new($false)
 $catalog = Get-Content "$hub\catalog.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-$version = '0.1.0'
 $info = @{
-    BokehOverlay = @('Bokeh Overlay','빛 효과','원본 위에 원형 빛망울을 생성합니다. 투명 배경으로 빛망울만 출력할 수도 있습니다.')
+    BokehOverlay = @('Bokeh Overlay','빛 효과','빛망울을 생성하고 숨쉬기 강도와 속도를 조절합니다. 투명 배경으로 빛망울만 출력할 수도 있습니다.')
     Bokeh = @('Bokeh','빛 효과','밝은 광원을 원형 또는 육각형 빛망울로 흐립니다. 반경, 밝기 기준, 강조 강도와 가로 비율을 조절합니다.')
     Atmosphere = @('Atmosphere','입자 · 대기','두 겹의 먼지와 흐르는 안개를 더합니다. 입자량, 안개, 이동 속도와 색을 조절합니다.')
     ImpactShake = @('Impact Shake','액션','지정한 시점에 화면을 흔들고 서서히 멈춥니다. 강도, 방향, 지속 시간, 진동수와 회전을 조절합니다.')
@@ -22,6 +21,7 @@ $info = @{
     Vignette = @('Vignette','빛 효과','가장자리를 어둡게 하거나 색을 입힙니다. 중심, 타원 비율, 반경과 경계의 부드러움을 조절합니다.')
 }
 foreach ($effect in $Effects) {
+    $version = if ($effect -eq 'BokehOverlay') { '0.1.1' } else { '0.1.0' }
     $file = "MR2$effect.aex"
     $binary = Join-Path "$PSScriptRoot\bin" $file
     $id = "mr2.$($effect.ToLowerInvariant()).native"
@@ -62,7 +62,7 @@ foreach ($effect in $Effects) {
         hostRange='After Effects 26.x'; installTarget=$manifest.installTarget
         packageUrl="https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/native/$name"
         sha256=(Get-FileHash $dest).Hash.ToLowerInvariant()
-        changelog='첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전'
+        changelog=if ($effect -eq 'BokehOverlay') { '숨쉬기 추가 · Breathing으로 강도, Breath Speed로 속도 조절 · 기본 강도 0%' } else { '첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전' }
     })
     Write-Host "Built $dest"
 }

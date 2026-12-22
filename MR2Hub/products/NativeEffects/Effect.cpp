@@ -9,7 +9,11 @@
 #include <cstddef>
 #include "Identity.h"
 
+#if defined(BOKEH_OVERLAY)
+static_assert(PF_VERSION(0, 1, 1, PF_Stage_DEVELOP, 1) == FX_VERSION);
+#else
 static_assert(PF_VERSION(0, 1, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
+#endif
 static_assert(PF_OutFlag2_SUPPORTS_THREADED_RENDERING == FX_FLAGS2);
 #if defined(BOKEH_OVERLAY)
 #include "BokehOverlay.h"

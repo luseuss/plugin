@@ -82,4 +82,6 @@ x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Bok
 
 AE 26.x Windows x64, 8/16 bpc. 일러스트에 직접 적용하면 원본 위에 Screen 방식으로 빛망울을 합성한다. 별도 전경으로 쓰려면 컴포지션 크기의 솔리드를 맨 위에 놓고 효과 적용 후 Lights Only를 켠 뒤 레이어 모드를 Screen으로 지정한다. AE 셰이프 레이어를 생성하지 않는다.
 
-Lights는 개수, Radius는 기준 반경, Softness는 가장자리 흐림, Seed는 고정 배치, Light Color와 Opacity는 색과 불투명도다. 움직임은 전경 레이어의 위치로 조절한다. 빌드 시 package.ps1의 -Effects BokehOverlay를 사용한다.
+Lights는 개수, Radius는 기준 반경, Softness는 가장자리 흐림, Seed는 고정 배치, Light Color와 Opacity는 색과 불투명도다. 빛망울 전체의 이동은 전경 레이어의 위치로 조절한다.
+
+0.1.1부터 Breathing (%)을 0보다 높이면 빛망울마다 다른 타이밍으로 커지면서 밝아지고 작아지면서 어두워진다. 기본 0%는 정지 상태다. 100%에서 반경은 ±25%, 합성 강도는 ±50%까지 변하며 불투명도는 100%로 제한된다. Breath Speed (Hz)는 초당 반복 횟수다. 0.25는 4초, 0.5는 2초에 한 번 반복한다. 빌드 시 package.ps1의 -Effects BokehOverlay를 사용한다.
