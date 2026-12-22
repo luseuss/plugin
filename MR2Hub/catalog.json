@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.22.5",
-  "generatedUtc": "2026-12-22T02:32:23Z",
+  "catalogVersion": "2026.12.22.6",
+  "generatedUtc": "2026-12-22T06:40:01Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
       "name": "MR2 Shimmer",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "description": "현재 컴포지션 위를 빛 띠가 한 번 지나가게 만드는 쉬머 효과입니다. 광량, 너비, 시간, 기울기를 조절합니다.",
       "category": "빛 효과",
       "hostRange": "After Effects 25–27",
       "installTarget": "cep-extension",
-      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/dev/MR2-Shimmer-0.1.2.zip",
-      "sha256": "31fbe06dfa61c4516cdbecbde55bde42547dd8f099292a2a32e59e772a452b67",
-      "changelog": "MR2 Hub와 어울리는 플러그인 패널 디자인, 서버 업데이트 카탈로그 연결"
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/b5d336955fce53fc3782dff59b69cbe1fe13bfb5/MR2Hub/packages/dev/MR2-Shimmer-0.1.3.zip",
+      "sha256": "310498e86585a88647f59bc9d45024ce87eddbb9a3db907b2656ede1cda38f51",
+      "changelog": "선택 제거와 전체 제거를 구분하고 잠긴 레이어 보호 및 시간 표시를 개선했습니다."
     },
     {
       "id": "mr2.shimmer.native",
@@ -54,14 +54,14 @@
     {
       "id": "mr2.atmosphere.native",
       "name": "MR2 Atmosphere",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "두 겹의 먼지와 흐르는 안개를 더합니다. 입자량, 안개, 이동 속도와 색을 조절합니다.",
       "category": "입자 · 대기",
       "hostRange": "After Effects 26.x",
       "installTarget": "ae-native-effect",
-      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/e5687a833446b8c92a3bd83121e96bcf3b2dfaf9/MR2Hub/packages/native/MR2-Atmosphere-0.1.0.mr2",
-      "sha256": "0f83786ac3be7c157f1a886f6708d6a658cd29f8bed450ae83124c715db00f6d",
-      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/b5d336955fce53fc3782dff59b69cbe1fe13bfb5/MR2Hub/packages/native/MR2-Atmosphere-0.1.1.mr2",
+      "sha256": "f93c98c2649c79d1958af708a633b179ac16907761c90accadee2cee92ee6f4e",
+      "changelog": "안개 또는 먼지 값이 0이면 해당 계산을 생략합니다."
     },
     {
       "id": "mr2.impactshake.native",
@@ -114,26 +114,26 @@
     {
       "id": "mr2.bokehoverlay.native",
       "name": "MR2 Bokeh Overlay",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "description": "프리셋 5종으로 빛망울을 만들고 이동과 숨쉬기를 조절합니다. 투명 배경으로 빛망울만 출력할 수도 있습니다.",
       "category": "빛 효과",
       "hostRange": "After Effects 26.x",
       "installTarget": "ae-native-effect",
-      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/e334d00c0ce70be78e7300e0bc0d2f48519acc1d/MR2Hub/packages/native/MR2-BokehOverlay-0.3.1.mr2",
-      "sha256": "58c75807e464653e3331bf9611ffd3b8a43f16890a2345bca11c24bec5f6195f",
-      "changelog": "Look 프리뷰 화면 갱신 개선 · 기본 및 사용자 프리셋 썸네일 추가"
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/b5d336955fce53fc3782dff59b69cbe1fe13bfb5/MR2Hub/packages/native/MR2-BokehOverlay-0.3.2.mr2",
+      "sha256": "2d2ae4f1ebfccfdd1b0b8b861a4baf5b0a25efa98a8ed0d8d6fecfc43a20ce1d",
+      "changelog": "CUDA 버퍼 재사용과 자동 렌더러 선택을 개선하고 사용자 프리셋 덮어쓰기, 이름 변경, 삭제를 추가했습니다."
     },
     {
       "id": "mr2.wipstudio",
       "name": "MR2 WIP Studio",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "description": "작업 영역에 레이어 경계, 핸들, 앵커와 이동 경로를 표시하고 완성본과 작업 화면을 상하로 비교합니다.",
       "category": "작업 도구",
       "hostRange": "After Effects 25–27",
       "installTarget": "cep-extension",
-      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/4677bbeca626c89521936ae52a42059bbeca863b/MR2Hub/packages/dev/MR2-WIP-Studio-0.1.3.zip",
-      "sha256": "2422a3a9fae97109a10dc4918d1a8429799a6f9042de5e04f8a83bb978737c12",
-      "changelog": "프리뷰 · 3D 레이어 카메라 투영 및 프리컴프 내부 표시 · AE 실사용 검증 전"
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/b5d336955fce53fc3782dff59b69cbe1fe13bfb5/MR2Hub/packages/dev/MR2-WIP-Studio-0.1.4.zip",
+      "sha256": "3e9f11ca6339367253b4c2262315156d523f70b8f98ec5e3846d037e8b6a590a",
+      "changelog": "원본 연결 점검 및 복구를 추가하고 움직이는 2D 프리컴프 내부 경로 누락을 수정했습니다."
     }
   ]
 }
