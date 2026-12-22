@@ -88,6 +88,7 @@ static void check(const char* file, bool pulse) {
 }
 
 #pragma comment(lib,"user32.lib")
+#pragma comment(lib,"gdi32.lib")
 
 static int lookAction;
 static void CALLBACK exerciseLook(HWND,UINT,UINT_PTR timer,DWORD){
@@ -95,6 +96,35 @@ static void CALLBACK exerciseLook(HWND,UINT,UINT_PTR timer,DWORD){
     if(!h||GetWindowThreadProcessId(h,nullptr)!=GetCurrentThreadId()) return;
     KillTimer(nullptr,timer);
     assert(GetDlgItem(h,30) && GetDlgItem(h,109));
+    // Draw each actual owner-drawn row to a memory DC, independently of desktop visibility.
+    HWND list=GetDlgItem(h,10),view=GetDlgItem(h,30);
+    assert(SendMessageW(list,LB_GETCOUNT,0,0)==6);
+    RECT row{};SendMessageW(list,LB_GETITEMRECT,0,(LPARAM)&row);
+    auto screen=GetDC(h),mem=CreateCompatibleDC(screen);
+    auto bitmap=CreateCompatibleBitmap(screen,row.right,row.bottom);
+    auto old=SelectObject(mem,bitmap);
+    DRAWITEMSTRUCT d{};d.CtlType=ODT_LISTBOX;d.CtlID=10;d.hwndItem=list;d.rcItem=row;d.hDC=mem;
+    unsigned signatures[6]{};
+    for(int repeat=0;repeat<2;repeat++)for(UINT i=0;i<6;i++){
+        d.itemID=i;
+        SendMessageW(h,WM_DRAWITEM,10,(LPARAM)&d);
+        unsigned hash=0,lit=0;
+        for(int y=row.bottom/6;y<row.bottom*5/6;y++)for(int x=row.bottom/5;x<row.bottom*7/5;x++){
+            auto c=GetPixel(mem,x,y);
+            assert(c!=CLR_INVALID);
+            if(c!=0 && c!=0x171717)lit++;
+            hash=hash*31+c;
+        }
+        assert(lit>0);
+        for(UINT j=0;j<i;j++)assert(signatures[j]!=hash);
+        if(repeat)assert(signatures[i]==hash);
+        signatures[i]=hash;
+    }
+    PatBlt(mem,0,0,row.right,row.bottom,WHITENESS);
+    assert(SendMessageW(view,WM_ERASEBKGND,(WPARAM)mem,0));
+    assert(GetPixel(mem,1,1)==RGB(255,255,255));
+    SelectObject(mem,old);DeleteObject(bitmap);DeleteDC(mem);ReleaseDC(h,screen);
+    printf("PASS Look six distinct cached thumbnails and no background erase\n");
     SendDlgItemMessageW(h,10,LB_SETCURSEL,2,0);
     SendMessageW(h,WM_COMMAND,MAKEWPARAM(10,LBN_SELCHANGE),(LPARAM)GetDlgItem(h,10));
     wchar_t v[32]{};
@@ -123,7 +153,7 @@ static void spatial(const char* file,Kind kind) {
     in.inter.add_param=add;
     in.time_scale=1000;
     assert(!fx(PF_Cmd_GLOBAL_SETUP,&in,&out,p,nullptr,nullptr));
-    assert(out.my_version==(kind==Kind::Overlay ? 98305 : 32769) && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
+    assert(out.my_version==(kind==Kind::Overlay ? 100353 : 32769) && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
     assert(!(out.out_flags & PF_OutFlag_PIX_INDEPENDENT));
     assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind==Kind::Atmosphere || kind==Kind::Impact || kind==Kind::Overlay));
     const int knobCount = kind == Kind::Overlay ? 23 : kind == Kind::Vignette ? 7 : 6;

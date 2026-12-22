@@ -10,7 +10,7 @@
 #include "Identity.h"
 
 #if defined(BOKEH_OVERLAY)
-static_assert(PF_VERSION(0, 3, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
+static_assert(PF_VERSION(0, 3, 1, PF_Stage_DEVELOP, 1) == FX_VERSION);
 #else
 static_assert(PF_VERSION(0, 1, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
 #endif
@@ -129,7 +129,7 @@ extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd, PF_InData* in_data, PF_OutDat
     switch (cmd) {
     case PF_Cmd_ABOUT:
 #if defined(BOKEH_OVERLAY)
-        PF_SPRINTF(out_data->return_msg, "%s 0.3.0 - CUDA / CPU (8/16 bpc)", FX_NAME);
+        PF_SPRINTF(out_data->return_msg, "%s 0.3.1 - CUDA / CPU (8/16 bpc)", FX_NAME);
 #else
         PF_SPRINTF(out_data->return_msg, "%s 0.1.0 - MR2 Effects (8/16 bpc)", FX_NAME);
 #endif

@@ -21,7 +21,7 @@ $info = @{
     Vignette = @('Vignette','빛 효과','가장자리를 어둡게 하거나 색을 입힙니다. 중심, 타원 비율, 반경과 경계의 부드러움을 조절합니다.')
 }
 foreach ($effect in $Effects) {
-    $version = if ($effect -eq 'BokehOverlay') { '0.3.0' } else { '0.1.0' }
+    $version = if ($effect -eq 'BokehOverlay') { '0.3.1' } else { '0.1.0' }
     $file = "MR2$effect.aex"
     $binary = Join-Path "$PSScriptRoot\bin" $file
     $id = "mr2.$($effect.ToLowerInvariant()).native"
@@ -62,7 +62,7 @@ foreach ($effect in $Effects) {
         hostRange='After Effects 26.x'; installTarget=$manifest.installTarget
         packageUrl="https://raw.githubusercontent.com/luseuss/plugin/codex/mr2-hub-v0.1/MR2Hub/packages/native/$name"
         sha256=(Get-FileHash $dest).Hash.ToLowerInvariant()
-        changelog=if ($effect -eq 'BokehOverlay') { '효과 컨트롤에 Look 창 내장 · 프리셋 저장, 실시간 미리보기, 수치 편집' } else { '첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전' }
+        changelog=if ($effect -eq 'BokehOverlay') { 'Look 프리뷰 화면 갱신 개선 · 기본 및 사용자 프리셋 썸네일 추가' } else { '첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전' }
     })
     Write-Host "Built $dest"
 }

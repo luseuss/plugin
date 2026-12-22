@@ -80,6 +80,10 @@ x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Bok
 
 ## MR2 Bokeh Overlay
 
+### 0.3.1 Look 미리보기 및 썸네일
+
+중앙 미리보기는 배경까지 완성한 프레임을 한 번에 표시한다. Current와 기본 5종 및 My Presets에 표시되는 정지 썸네일은 1920×1080 기준 1.25초의 빛망울을 검정 배경에 축소한 예시다. 썸네일은 창이 열려 있는 동안 재사용한다.
+
 ### 0.3.0 내장 Look 창
 
 MR2 Bokeh Overlay 효과 컨트롤에서 Load Preset 아래 Look... 버튼을 누른다. 별도 CEP 패널이나 JSX가 필요 없다.

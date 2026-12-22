@@ -19,7 +19,7 @@ constexpr double ranges[]={100,300,100,100,999,500,500,1,100,1};
 constexpr int precision[]={1,1,0,1,0,1,1,3,1,2};
 const wchar_t* const labels[]={L"Opacity (%)",L"Radius (px)",L"Lights",L"Softness (%)",L"Seed",
     L"Horizontal (px)",L"Vertical (px)",L"Orbit (Hz)",L"Amount (%)",L"Speed (Hz)"};
-const wchar_t* const factory[]={L"Current settings",L"Golden Dust",L"Ocean Drift",L"Rose Glow",L"Fireflies",L"City Lights"};
+const wchar_t* const factory[]={L"Current",L"Golden Dust",L"Ocean Drift",L"Rose Glow",L"Fireflies",L"City Lights"};
 constexpr wchar_t storeKey[]=LR"(Software\MR2\BokehOverlay\LooksV1)";
 struct Settings {
     double v[10];
@@ -69,6 +69,13 @@ struct Dialog {
     std::vector<PF_Pixel8> pixels;
     std::vector<DWORD> dib;
     std::vector<Settings> saved;
+    std::vector<std::vector<DWORD>> thumbs;
+    int thumbSeed=-1;
+    static LRESULT CALLBACK previewProc(HWND child,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PTR){
+        // Every preview draw covers the entire client rect, including the matte.
+        if(msg==WM_ERASEBKGND)return 1;
+        return DefSubclassProc(child,msg,wp,lp);
+    }
     ~Dialog(){DeleteObject(font);DeleteObject(bg);DeleteObject(edit);}
     int px(int n)const{return int(n*scale+.5);}
     HWND item(int id)const{return GetDlgItem(win,id);}
@@ -85,7 +92,15 @@ struct Dialog {
     void button(int id,const wchar_t* text,int x,int y,int w){
         add(id,L"BUTTON",text,x,y,w,26,WS_TABSTOP|BS_OWNERDRAW);
     }
+    void syncThumbSeed(){
+        if(thumbSeed!=int(s.v[4])){
+            thumbSeed=int(s.v[4]);
+            for(size_t j=1;j<6&&j<thumbs.size();j++)thumbs[j].clear();
+            InvalidateRect(item(10),nullptr,FALSE);
+        }
+    }
     void display(int i){
+        if(i==4)syncThumbSeed();
         wchar_t str[40];swprintf_s(str,L"%.*f",precision[i],s.v[i]);
         updating=true;SetDlgItemTextW(win,100+i,str);updating=false;
         InvalidateRect(item(200+i),nullptr,FALSE);
@@ -97,15 +112,18 @@ struct Dialog {
         InvalidateRect(item(31),nullptr,FALSE);
         InvalidateRect(item(30),nullptr,FALSE);
     }
+    Settings presetSettings(int index){
+        if(!index)return original;
+        if(index>=6)return saved.at(index-6);
+        s.write(p);
+        p[Preset]->u.pd.value=index+1;
+        PF_UserChangedParamExtra event{};event.param_index=Preset;
+        applyLook(p,&event);
+        Settings data{};data.read(p);return data;
+    }
     void select(int index){
         if(index<0)return;
-        if(!index)s=original;
-        else if(index<=5){
-            s.write(p);
-            p[Preset]->u.pd.value=index+1;
-            PF_UserChangedParamExtra event{};event.param_index=Preset;
-            applyLook(p,&event);s.read(p);
-        }else if(size_t(index-6)<saved.size())s=saved[index-6];
+        s=presetSettings(index);
         refresh();
     }
     void loadSaved(){
@@ -162,17 +180,18 @@ struct Dialog {
         font=CreateFontW(-px(14),0,0,0,400,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
         label(L"PRESETS",14,12,160);
         constexpr DWORD listStyle=LBS_NOTIFY|LBS_HASSTRINGS|LBS_OWNERDRAWFIXED|LBS_NOINTEGRALHEIGHT|WS_VSCROLL|WS_TABSTOP;
-        add(10,L"LISTBOX",L"",14,42,172,168,listStyle);
+        add(10,L"LISTBOX",L"",14,42,172,282,listStyle);
         for(auto name:factory)SendMessageW(item(10),LB_ADDSTRING,0,(LPARAM)name);
         SendMessageW(item(10),LB_SETCURSEL,0,0);
-        label(L"MY PRESETS",14,222,165);
-        add(11,L"LISTBOX",L"",14,250,172,212,listStyle);
+        label(L"MY PRESETS",14,326,165);
+        add(11,L"LISTBOX",L"",14,352,172,110,listStyle);
         loadSaved();
         add(12,L"EDIT",L"",14,474,172,24,WS_TABSTOP|ES_AUTOHSCROLL|WS_BORDER);
         SendMessageW(item(12),EM_SETLIMITTEXT,42,0);
         button(13,L"Save preset",14,508,172);
         label(L"PREVIEW",204,12,160);
-        add(30,L"STATIC",L"",204,42,548,456,SS_OWNERDRAW);
+        auto viewer=add(30,L"STATIC",L"",204,42,548,456,SS_OWNERDRAW);
+        if(!SetWindowSubclass(viewer,previewProc,1,0))throw 1;
         button(34,L"Pause",204,508,90);button(35,L"Restart",303,508,90);
         label(L"LIGHT & SHAPE",770,12,240);
         label(L"MOTION",770,227,240);label(L"BREATHING",770,351,240);
@@ -188,31 +207,63 @@ struct Dialog {
         button(IDCANCEL,L"Cancel",770,526,132);button(IDOK,L"Apply",914,526,132);
         refresh();last=GetTickCount64();SetTimer(win,1,40,nullptr);
     }
-    void preview(HDC dc,RECT area){
-        // Render a downsampled black-background preview with the AEX's CPU path.
-        const double ratio=std::min(double(area.right)/width,double(area.bottom)/height);
-        int dw=std::max(1,int(width*ratio)),dh=std::max(1,int(height*ratio));
-        double q=std::min({ratio,640./width,420./height,1.});
-        int w=std::max(1,int(width*q)),h=std::max(1,int(height*q));
-        pixels.resize(w*h);dib.resize(w*h);
+    void renderPixels(const Settings& data,int w,int h,int fullW,int fullH,double time){
+        pixels.resize(w*h);
         auto& layer=defs[Source].u.ld;
         layer.width=w;layer.height=h;layer.rowbytes=sizeof(PF_Pixel8)*w;layer.data=pixels.data();
-        input.downsample_x.num=w;input.downsample_x.den=width;
-        input.downsample_y.num=h;input.downsample_y.den=height;
-        input.time_scale=1000;input.current_time=A_long(seconds*1000);
-        s.write(p);
+        input.downsample_x.num=w;input.downsample_x.den=fullW;
+        input.downsample_y.num=h;input.downsample_y.den=fullH;
+        input.time_scale=1000;input.current_time=A_long(time*1000);
+        data.write(p);
         defs[Only].u.bd.value=1;
         render<PF_Pixel8>(&input,p,&layer,true);
-        defs[Only].u.bd.value=s.only;
-        for(int i=0;i<w*h;i++){
-            auto a=pixels[i];
-            int grid=s.only?(((i%w/10+i/w/10)&1)?48:35)*(255-a.alpha)/255:0;
-            dib[i]=((a.red+grid)<<16)|((a.green+grid)<<8)|(a.blue+grid);
-        }
+        defs[Only].u.bd.value=data.only;
+    }
+    static void blit(HDC dc,RECT target,const DWORD* bits,int w,int h){
         BITMAPINFO bi{};auto& b=bi.bmiHeader;
         b.biSize=sizeof(b);b.biWidth=w;b.biHeight=-h;b.biPlanes=1;b.biBitCount=32;b.biCompression=BI_RGB;
-        FillRect(dc,&area,edit);
-        StretchDIBits(dc,(area.right-dw)/2,(area.bottom-dh)/2,dw,dh,0,0,w,h,dib.data(),&bi,DIB_RGB_COLORS,SRCCOPY);
+        StretchDIBits(dc,target.left,target.top,target.right-target.left,target.bottom-target.top,
+            0,0,w,h,bits,&bi,DIB_RGB_COLORS,SRCCOPY);
+    }
+    void preview(HDC dc,RECT area){
+        // Compose the full frame off screen. Never clear the visible DC between frames.
+        const double scaleToBuffer=std::min({1.,640./area.right,520./area.bottom});
+        int bw=std::max(1,int(area.right*scaleToBuffer)),bh=std::max(1,int(area.bottom*scaleToBuffer));
+        const double q=std::min(double(bw)/width,double(bh)/height);
+        int w=std::max(1,int(width*q)),h=std::max(1,int(height*q));
+        renderPixels(s,w,h,width,height,seconds);
+        dib.assign(bw*bh,0x141414);
+        for(int y=0;y<h;y++){
+            auto row=dib.data()+((bh-h)/2+y)*bw+(bw-w)/2;
+            for(int x=0;x<w;x++){
+                auto a=pixels[y*w+x];
+                int grid=s.only?(((x/10+y/10)&1)?48:35)*(255-a.alpha)/255:0;
+                row[x]=((a.red+grid)<<16)|((a.green+grid)<<8)|(a.blue+grid);
+            }
+        }
+        blit(dc,area,dib.data(),bw,bh);
+    }
+    void thumbnail(HDC dc,RECT row,int index){
+        // Fixed reference composition and time; cache only the visible rows on demand.
+        if(index<0||size_t(index)>=6+saved.size())return;
+        if(thumbs.size()<=size_t(index))thumbs.resize(index+1);
+        auto& bits=thumbs[index];
+        constexpr int tw=64,th=36;
+        if(bits.empty()){
+            auto data=presetSettings(index);
+            renderPixels(data,tw*3,th*3,1920,1080,1.25);
+            bits.resize(tw*th);
+            for(int y=0;y<th;y++)for(int x=0;x<tw;x++){
+                unsigned red=0,green=0,blue=0;
+                for(int j=0;j<3;j++)for(int k=0;k<3;k++){
+                    auto a=pixels[(3*y+j)*3*tw+3*x+k];
+                    red+=a.red;green+=a.green;blue+=a.blue;
+                }
+                bits[y*tw+x]=((red/9)<<16)|((green/9)<<8)|(blue/9);
+            }
+        }
+        int l=row.left+px(5),t=row.top+(row.bottom-row.top-px(th))/2;
+        blit(dc,{l,t,l+px(tw),t+px(th)},bits.data(),tw,th);
     }
     void draw(DRAWITEMSTRUCT& d){
         int id=d.CtlID;auto r=d.rcItem;auto dc=d.hDC;
@@ -233,7 +284,8 @@ struct Dialog {
         fill(r,(d.itemState&ODS_SELECTED)?RGB(56,83,108):list?0x171717:id==IDOK?RGB(47,98,145):0x383838);
         if(list){
             if(d.itemID==UINT(-1))return;
-            SendMessageW(d.hwndItem,LB_GETTEXT,d.itemID,(LPARAM)str);r.left+=px(8);
+            thumbnail(dc,r,int(d.itemID)+(id==11?6:0));
+            SendMessageW(d.hwndItem,LB_GETTEXT,d.itemID,(LPARAM)str);r.left+=px(75);
         }else GetWindowTextW(d.hwndItem,str,128);
         SetBkMode(dc,TRANSPARENT);SetTextColor(dc,0xe4e4e4);
         DrawTextW(dc,str,-1,&r,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|DT_END_ELLIPSIS|(list?DT_LEFT:DT_CENTER));
@@ -267,6 +319,7 @@ struct Dialog {
             double v=wcstod(buf,&end);
             if(end==buf||*end||!std::isfinite(v)||v<lo[i]||v>hi[i])return;
             double unit=std::pow(10.,precision[i]);s.v[i]=std::round(v*unit)/unit;
+            if(i==4)syncThumbSeed();
             InvalidateRect(item(200+i),nullptr,FALSE);InvalidateRect(item(30),nullptr,FALSE);
         }
     }
@@ -288,7 +341,7 @@ struct Dialog {
                 }
                 self->last=now;return TRUE;
             }
-            case WM_MEASUREITEM:((MEASUREITEMSTRUCT*)lp)->itemHeight=self->px(27);return TRUE;
+            case WM_MEASUREITEM:((MEASUREITEMSTRUCT*)lp)->itemHeight=self->px(46);return TRUE;
             case WM_DRAWITEM:self->draw(*(DRAWITEMSTRUCT*)lp);return TRUE;
             case WM_CTLCOLORLISTBOX:case WM_CTLCOLOREDIT:case WM_CTLCOLORSTATIC:case WM_CTLCOLORDLG:{
                 bool dark=msg==WM_CTLCOLOREDIT||msg==WM_CTLCOLORLISTBOX;
@@ -311,7 +364,7 @@ static PF_Err openOverlayLook(PF_InData* in,PF_ParamDef* params[]){
         if(in->width>0&&in->height>0){d->width=in->width;d->height=in->height;}
         d->seconds=in->time_scale?double(in->current_time)/in->time_scale:0;
         struct alignas(4) { DLGTEMPLATE dlg;WORD menu,cls,title; } layout{};
-        layout.dlg.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER;
+        layout.dlg.style=WS_POPUP|WS_CLIPCHILDREN|WS_CAPTION|WS_SYSMENU|DS_MODALFRAME|DS_CENTER;
         layout.dlg.cx=400;layout.dlg.cy=250;
         auto result=DialogBoxIndirectParamW(GetModuleHandleW(nullptr),&layout.dlg,GetActiveWindow(),
             OverlayEditor::Dialog::proc,(LPARAM)d.get());
