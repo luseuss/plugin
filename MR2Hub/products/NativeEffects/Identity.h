@@ -1,5 +1,5 @@
 #if defined(BOKEH_OVERLAY)
-#define FX_VERSION 34817
+#define FX_VERSION 65537
 #else
 #define FX_VERSION 32769
 #endif

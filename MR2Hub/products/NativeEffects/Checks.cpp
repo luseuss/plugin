@@ -6,17 +6,18 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <vector>
 
 using Entry = PF_Err(*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[], PF_LayerDef*, void*);
-static PF_ParamDef params[10];
+static PF_ParamDef params[23];
 static int added;
 static PF_Err add(PF_ProgPtr, PF_ParamIndex index, PF_ParamDefPtr def) {
-    assert(index == -1 && added < 9);
+    assert(index == -1 && added < 22);
     ++added;
-    assert(def->uu.id == added);
-    params[added] = *def;
+    assert(def->uu.id>0 && def->uu.id<=22);
+    params[def->uu.id] = *def;
     if (def->param_type == PF_Param_FLOAT_SLIDER)
-        params[added].u.fs_d.value = def->u.fs_d.dephault;
+        params[def->uu.id].u.fs_d.value = def->u.fs_d.dephault;
     return PF_Err_NONE;
 }
 
@@ -97,16 +98,17 @@ static void spatial(const char* file,Kind kind) {
     assert(fx);
     PF_InData in{};
     PF_OutData out{};
-    PF_ParamDef* p[10];
-    for(int i=0;i<10;++i) p[i]=&params[i];
+    PF_ParamDef* p[23];
+    const int order[]={0,10,11,1,2,3,4,5,6,12,13,14,15,16,17,18,8,9,19,20,7,21,22};
+    for(int i=0;i<23;++i) p[i]=&params[kind==Kind::Overlay ? order[i] : i];
     added=0;
     in.inter.add_param=add;
     in.time_scale=1000;
     assert(!fx(PF_Cmd_GLOBAL_SETUP,&in,&out,p,nullptr,nullptr));
-    assert(out.my_version==(kind==Kind::Overlay ? 34817 : 32769) && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
+    assert(out.my_version==(kind==Kind::Overlay ? 65537 : 32769) && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
     assert(!(out.out_flags & PF_OutFlag_PIX_INDEPENDENT));
     assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind==Kind::Atmosphere || kind==Kind::Impact || kind==Kind::Overlay));
-    const int knobCount = kind == Kind::Overlay ? 9 : kind == Kind::Vignette ? 7 : 6;
+    const int knobCount = kind == Kind::Overlay ? 22 : kind == Kind::Vignette ? 7 : 6;
     assert(!fx(PF_Cmd_PARAMS_SETUP,&in,&out,p,nullptr,nullptr) && added==knobCount && out.num_params==knobCount+1);
     constexpr int W=129,H=73;
     Pixel src[H][W+2]{}, dst[H][W+3]{};
@@ -140,7 +142,11 @@ static void spatial(const char* file,Kind kind) {
         return true;
     };
     auto set=[&](int id,double v){params[id].u.fs_d.value=v;};
-    if (kind == Kind::Overlay) params[6].u.cd.value=params[6].u.cd.dephault;
+    if (kind == Kind::Overlay) {
+        for (int i=1;i<=22;i++) assert(p[i]->uu.id==order[i]);
+        params[6].u.cd.value=params[6].u.cd.dephault;
+        params[21].u.pd.value=2;
+    }
     render(0); assert(!same());
     if (kind == Kind::Overlay) {
         set(2,9);
@@ -177,6 +183,53 @@ static void spatial(const char* file,Kind kind) {
         params[7].u.bd.value=0;
         set(3,0); render(0); assert(same());
         set(3,28);
+        set(14,28); set(15,15); set(16,.25);
+        render(0); memcpy(copy,dst,sizeof(dst));
+        render(1000); assert(memcmp(copy,dst,sizeof(dst)));
+        render(4000); assert(!memcmp(copy,dst,sizeof(dst)));
+        PF_UserChangedParamExtra change{};
+        change.param_index=1;
+        for(int preset=2;preset<=6;++preset){
+            params[10].u.pd.value=preset;
+            assert(!fx(PF_Cmd_USER_CHANGED_PARAM,&in,&out,p,nullptr,&change));
+            assert(params[10].u.pd.value==1 && params[14].u.fs_d.value>0);
+            assert(params[5].u.fs_d.value==17 && params[21].u.pd.value==2);
+            for(int only=0;only<=1;++only){
+                params[7].u.bd.value=only;
+                render(731); memcpy(copy,dst,sizeof(dst));
+                params[21].u.pd.value=3;
+                in.current_time=731;
+                const auto err=fx(PF_Cmd_RENDER,&in,&out,p,&output,nullptr);
+                if(err){
+                    fprintf(stderr,"CUDA unavailable: %d\n",int(err));
+                    assert(!getenv("MR2_REQUIRE_CUDA"));
+                    params[21].u.pd.value=1;
+                    render(731);
+                }
+                assert(!memcmp(copy,dst,sizeof(dst)));
+                params[21].u.pd.value=2;
+            }
+        }
+        params[7].u.bd.value=0;
+        if(getenv("MR2_REQUIRE_CUDA")){
+            constexpr int frame=1920*1080;
+            std::vector<Pixel> black(frame),cpu(frame),gpu(frame);
+            auto big=input;
+            big.width=1920; big.height=1080; big.rowbytes=1920*sizeof(Pixel);
+            big.data=reinterpret_cast<PF_PixelPtr>(black.data());
+            auto saved=input;
+            input=big;
+            big.data=reinterpret_cast<PF_PixelPtr>(cpu.data());
+            assert(!fx(PF_Cmd_RENDER,&in,&out,p,&big,nullptr));
+            params[21].u.pd.value=3;
+            big.data=reinterpret_cast<PF_PixelPtr>(gpu.data());
+            assert(!fx(PF_Cmd_RENDER,&in,&out,p,&big,nullptr));
+            assert(!memcmp(cpu.data(),gpu.data(),frame*sizeof(Pixel)));
+            assert(memcmp(cpu.data(),black.data(),frame*sizeof(Pixel)));
+            printf("PASS CUDA only vs CPU 1920x1080 %d bpc\n",peak==255?8:16);
+            input=saved;
+            params[21].u.pd.value=2;
+        }
     }else if (kind == Kind::Bokeh) {
         set(2, 0);
         render(0);

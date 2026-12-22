@@ -10,7 +10,7 @@
 #include "Identity.h"
 
 #if defined(BOKEH_OVERLAY)
-static_assert(PF_VERSION(0, 1, 1, PF_Stage_DEVELOP, 1) == FX_VERSION);
+static_assert(PF_VERSION(0, 2, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
 #else
 static_assert(PF_VERSION(0, 1, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
 #endif
@@ -125,16 +125,24 @@ extern "C" DllExport PF_Err PluginDataEntryFunction2(
 }
 
 extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd, PF_InData* in_data, PF_OutData* out_data,
-    PF_ParamDef* params[], PF_LayerDef* output, void*) {
+    PF_ParamDef* params[], PF_LayerDef* output, void* extra) {
     switch (cmd) {
     case PF_Cmd_ABOUT:
+#if defined(BOKEH_OVERLAY)
+        PF_SPRINTF(out_data->return_msg, "%s 0.2.0 - CUDA / CPU (8/16 bpc)", FX_NAME);
+#else
         PF_SPRINTF(out_data->return_msg, "%s 0.1.0 - MR2 Effects (8/16 bpc)", FX_NAME);
+#endif
         break;
     case PF_Cmd_GLOBAL_SETUP:
         out_data->my_version = FX_VERSION;
         out_data->out_flags = FX_FLAGS;
         out_data->out_flags2 = FX_FLAGS2;
         break;
+#if defined(BOKEH_OVERLAY)
+    case PF_Cmd_USER_CHANGED_PARAM:
+        return applyLook(params,static_cast<PF_UserChangedParamExtra*>(extra));
+#endif
     case PF_Cmd_PARAMS_SETUP:
         return setup(in_data, out_data);
     case PF_Cmd_RENDER:
@@ -143,8 +151,17 @@ extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd, PF_InData* in_data, PF_OutDat
             return PF_Err_BAD_CALLBACK_PARAM;
         if (!output->width || !output->height) return PF_Err_NONE;
         if (!params[Source]->u.ld.data || !output->data) return PF_Err_BAD_CALLBACK_PARAM;
-        return PF_WORLD_IS_DEEP(output) ? render<PF_Pixel16>(in_data, params, output)
+        {
+        const PF_Err result=PF_WORLD_IS_DEEP(output) ? render<PF_Pixel16>(in_data, params, output)
                                         : render<PF_Pixel8>(in_data, params, output);
+#if defined(BOKEH_OVERLAY)
+        if (result && params[Engine]->u.pd.value==3 && out_data) {
+            out_data->out_flags |= PF_OutFlag_DISPLAY_ERROR_MESSAGE;
+            PF_SPRINTF(out_data->return_msg, "CUDA rendering failed. Set Output > Renderer to Auto or CPU.");
+        }
+#endif
+        return result;
+        }
     default: break;
     }
     return PF_Err_NONE;

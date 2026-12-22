@@ -80,6 +80,25 @@ x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Bok
 
 ## MR2 Bokeh Overlay
 
+### 0.2.0 프리셋과 움직임
+
+Load Preset에서 선택하면 수치가 적용되고 메뉴는 Custom으로 돌아간다. Seed, Lights Only, Renderer는 유지한다. 키프레임 작업 전 프리셋을 먼저 고르는 것을 권장한다.
+
+| 프리셋 | 연출 | 가로 / 세로(px) | 궤도(Hz) |
+|---|---|---|---|
+| Golden Dust | 작은 금빛 입자 | 65 / 100 | 0.06 |
+| Ocean Drift | 푸른 빛의 가로 흐름 | 220 / 45 | 0.045 |
+| Rose Glow | 부드러운 분홍빛 | 45 / 62 | 0.035 |
+| Fireflies | 작고 빠르게 반짝이는 연둣빛 | 90 / 145 | 0.16 |
+| City Lights | 윤곽이 뚜렷한 주황빛 | 160 / 12 | -0.08 |
+
+- Light & Shape에서 불투명도, 반경, 개수, 부드러움, 배치 시드와 색을 바꾼다.
+- Motion의 Horizontal, Vertical은 각 축의 최대 이동 폭이다. 둘 다 0이면 기존 위치를 유지한다. Orbit Speed는 초당 회전 수로 음수는 역방향이다. 0이면 현재 시간과 관계없이 초기 위상에서 정지한다. 속도를 키프레임으로 바꾸면 시간에 곱해진 위상이 변한다.
+- Breathing에서 강도와 속도를 조절한다. 이동과 별도로 작동한다.
+- Output에서 Lights Only와 Renderer를 선택한다. Auto는 CUDA 드라이버의 첫 장치에서 빛망울을 합성하고 실패 시 CPU로 처리한다. CUDA only는 실패 시 오류를 표시한다. CPU는 CUDA를 사용하지 않는다. 8/16 bpc Windows x64 전용이다.
+- AE의 일반 렌더 콜백에서 CPU로 좌표를 계산한 뒤 NVIDIA 드라이버로 프레임을 전송한다. 전송 비용 때문에 항상 더 빠르지는 않다. 빌드 테스트 시 MR2_REQUIRE_CUDA=1을 지정하면 CUDA 실패를 허용하지 않고 1080p 비교도 수행한다.
+
+
 AE 26.x Windows x64, 8/16 bpc. 일러스트에 직접 적용하면 원본 위에 Screen 방식으로 빛망울을 합성한다. 별도 전경으로 쓰려면 컴포지션 크기의 솔리드를 맨 위에 놓고 효과 적용 후 Lights Only를 켠 뒤 레이어 모드를 Screen으로 지정한다. AE 셰이프 레이어를 생성하지 않는다.
 
 Lights는 개수, Radius는 기준 반경, Softness는 가장자리 흐림, Seed는 고정 배치, Light Color와 Opacity는 색과 불투명도다. 빛망울 전체의 이동은 전경 레이어의 위치로 조절한다.
