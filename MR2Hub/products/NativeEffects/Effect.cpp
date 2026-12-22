@@ -10,7 +10,7 @@
 #include "Identity.h"
 
 #if defined(BOKEH_OVERLAY)
-static_assert(PF_VERSION(0, 2, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
+static_assert(PF_VERSION(0, 3, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
 #else
 static_assert(PF_VERSION(0, 1, 0, PF_Stage_DEVELOP, 1) == FX_VERSION);
 #endif
@@ -129,7 +129,7 @@ extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd, PF_InData* in_data, PF_OutDat
     switch (cmd) {
     case PF_Cmd_ABOUT:
 #if defined(BOKEH_OVERLAY)
-        PF_SPRINTF(out_data->return_msg, "%s 0.2.0 - CUDA / CPU (8/16 bpc)", FX_NAME);
+        PF_SPRINTF(out_data->return_msg, "%s 0.3.0 - CUDA / CPU (8/16 bpc)", FX_NAME);
 #else
         PF_SPRINTF(out_data->return_msg, "%s 0.1.0 - MR2 Effects (8/16 bpc)", FX_NAME);
 #endif
@@ -141,6 +141,8 @@ extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd, PF_InData* in_data, PF_OutDat
         break;
 #if defined(BOKEH_OVERLAY)
     case PF_Cmd_USER_CHANGED_PARAM:
+        if (extra && static_cast<PF_UserChangedParamExtra*>(extra)->param_index==OpenLook)
+            return openOverlayLook(in_data,params);
         return applyLook(params,static_cast<PF_UserChangedParamExtra*>(extra));
 #endif
     case PF_Cmd_PARAMS_SETUP:

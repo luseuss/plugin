@@ -9,12 +9,12 @@
 #include <vector>
 
 using Entry = PF_Err(*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[], PF_LayerDef*, void*);
-static PF_ParamDef params[23];
+static PF_ParamDef params[24];
 static int added;
 static PF_Err add(PF_ProgPtr, PF_ParamIndex index, PF_ParamDefPtr def) {
-    assert(index == -1 && added < 22);
+    assert(index == -1 && added < 23);
     ++added;
-    assert(def->uu.id>0 && def->uu.id<=22);
+    assert(def->uu.id>0 && def->uu.id<=23);
     params[def->uu.id] = *def;
     if (def->param_type == PF_Param_FLOAT_SLIDER)
         params[def->uu.id].u.fs_d.value = def->u.fs_d.dephault;
@@ -87,6 +87,24 @@ static void check(const char* file, bool pulse) {
     printf("PASS %s %d bpc\n",file,peak==255?8:16);
 }
 
+#pragma comment(lib,"user32.lib")
+
+static int lookAction;
+static void CALLBACK exerciseLook(HWND,UINT,UINT_PTR timer,DWORD){
+    HWND h=FindWindowW(nullptr,L"MR2 Bokeh Overlay  /  Look");
+    if(!h||GetWindowThreadProcessId(h,nullptr)!=GetCurrentThreadId()) return;
+    KillTimer(nullptr,timer);
+    assert(GetDlgItem(h,30) && GetDlgItem(h,109));
+    SendDlgItemMessageW(h,10,LB_SETCURSEL,2,0);
+    SendMessageW(h,WM_COMMAND,MAKEWPARAM(10,LBN_SELCHANGE),(LPARAM)GetDlgItem(h,10));
+    wchar_t v[32]{};
+    GetDlgItemTextW(h,101,v,32);
+    assert(wcstod(v,nullptr)==145);
+    SetDlgItemTextW(h,101,L"174.5");
+    RedrawWindow(h,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN|RDW_UPDATENOW);
+    SendMessageW(h,WM_COMMAND,lookAction,0);
+}
+
 enum class Kind { Atmosphere, Impact, Chromatic, Vignette, Overlay, Bokeh };
 
 template<typename Pixel,int peak>
@@ -98,17 +116,17 @@ static void spatial(const char* file,Kind kind) {
     assert(fx);
     PF_InData in{};
     PF_OutData out{};
-    PF_ParamDef* p[23];
-    const int order[]={0,10,11,1,2,3,4,5,6,12,13,14,15,16,17,18,8,9,19,20,7,21,22};
-    for(int i=0;i<23;++i) p[i]=&params[kind==Kind::Overlay ? order[i] : i];
+    PF_ParamDef* p[24];
+    const int order[]={0,10,23,11,1,2,3,4,5,6,12,13,14,15,16,17,18,8,9,19,20,7,21,22};
+    for(int i=0;i<24;++i) p[i]=&params[kind==Kind::Overlay ? order[i] : i];
     added=0;
     in.inter.add_param=add;
     in.time_scale=1000;
     assert(!fx(PF_Cmd_GLOBAL_SETUP,&in,&out,p,nullptr,nullptr));
-    assert(out.my_version==(kind==Kind::Overlay ? 65537 : 32769) && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
+    assert(out.my_version==(kind==Kind::Overlay ? 98305 : 32769) && (out.out_flags & PF_OutFlag_DEEP_COLOR_AWARE));
     assert(!(out.out_flags & PF_OutFlag_PIX_INDEPENDENT));
     assert(bool(out.out_flags & PF_OutFlag_NON_PARAM_VARY)==(kind==Kind::Atmosphere || kind==Kind::Impact || kind==Kind::Overlay));
-    const int knobCount = kind == Kind::Overlay ? 22 : kind == Kind::Vignette ? 7 : 6;
+    const int knobCount = kind == Kind::Overlay ? 23 : kind == Kind::Vignette ? 7 : 6;
     assert(!fx(PF_Cmd_PARAMS_SETUP,&in,&out,p,nullptr,nullptr) && added==knobCount && out.num_params==knobCount+1);
     constexpr int W=129,H=73;
     Pixel src[H][W+2]{}, dst[H][W+3]{};
@@ -143,9 +161,25 @@ static void spatial(const char* file,Kind kind) {
     };
     auto set=[&](int id,double v){params[id].u.fs_d.value=v;};
     if (kind == Kind::Overlay) {
-        for (int i=1;i<=22;i++) assert(p[i]->uu.id==order[i]);
+        for (int i=1;i<=23;i++) assert(p[i]->uu.id==order[i]);
         params[6].u.cd.value=params[6].u.cd.dephault;
         params[21].u.pd.value=2;
+        if(getenv("MR2_TEST_LOOK")){
+            PF_UserChangedParamExtra change{};
+            change.param_index=2;
+            assert(p[2]->param_type==PF_Param_BUTTON);
+            for(int action:{IDCANCEL,IDOK}){
+                lookAction=action;
+                assert(SetTimer(nullptr,0,250,exerciseLook));
+                assert(!fx(PF_Cmd_USER_CHANGED_PARAM,&in,&out,p,nullptr,&change));
+                assert(params[2].u.fs_d.value==(action==IDCANCEL?95.:174.5));
+            }
+            printf("PASS Look cancel/apply %d bpc\n",peak==255?8:16);
+            added=0;
+            assert(!fx(PF_Cmd_PARAMS_SETUP,&in,&out,p,nullptr,nullptr));
+            params[6].u.cd.value=params[6].u.cd.dephault;
+            params[21].u.pd.value=2;
+        }
     }
     render(0); assert(!same());
     if (kind == Kind::Overlay) {

@@ -1,7 +1,7 @@
 #pragma once
 #include "OverlayCuda.h"
 // Index order follows the UI. Disk IDs 1..9 stay compatible with 0.1.1.
-enum { Source, Preset, LookGroup, Opacity, Size, Lights, Softness, Seed, Tint, LookEnd,
+enum { Source, Preset, OpenLook, LookGroup, Opacity, Size, Lights, Softness, Seed, Tint, LookEnd,
     MotionGroup, DriftX, DriftY, DriftSpeed, MotionEnd, PulseGroup, BreathAmount,
     BreathSpeed, PulseEnd, OutputGroup, Only, Engine, OutputEnd, Count };
 
@@ -9,6 +9,7 @@ static PF_Err setup(PF_InData* in_data, PF_OutData* out_data) {
     PF_ParamDef def{};
     PF_ADD_POPUPX("Load Preset",6,1,"Custom|Golden Dust|Ocean Drift|Rose Glow|Fireflies|City Lights",
         PF_ParamFlag_SUPERVISE | PF_ParamFlag_CANNOT_TIME_VARY,10);
+    PF_ADD_BUTTON("Look","Look...",0,PF_ParamFlag_SUPERVISE | PF_ParamFlag_CANNOT_TIME_VARY,23);
     AEFX_CLR_STRUCT(def);
     PF_ADD_TOPIC("Light & Shape",11);
     PF_ADD_FLOAT_SLIDERX("Opacity (%)",0,100,0,100,45,1,0,0,1);
@@ -147,3 +148,5 @@ static PF_Err render(PF_InData* in_data, PF_ParamDef* params[], PF_LayerDef* out
     }
     return PF_Err_NONE;
 }
+
+#include "OverlayLook.h"

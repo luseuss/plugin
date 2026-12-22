@@ -80,6 +80,15 @@ x64 개발자 PowerShell에서 `.\package.ps1 -SdkRoot <SDK 경로> -Effects Bok
 
 ## MR2 Bokeh Overlay
 
+### 0.3.0 내장 Look 창
+
+MR2 Bokeh Overlay 효과 컨트롤에서 Load Preset 아래 Look... 버튼을 누른다. 별도 CEP 패널이나 JSX가 필요 없다.
+
+- 왼쪽에서 Current settings로 열 때의 값으로 복원하거나 기본 5종과 My Presets를 선택한다. 이름 입력 후 Save preset을 누르면 Windows 현재 사용자 계정(HKCU\Software\MR2\BokehOverlay\LooksV1)에 저장한다. 저장은 Apply와 별개다.
+- 가운데는 레이어 크기와 현재 시간을 기준으로 기존 CPU 렌더러를 사용한 축소 미리보기다. 원본 영상은 표시하지 않는다. Lights Only를 켜면 체크무늬를 표시한다.
+- 오른쪽에서 슬라이더 드래그, 숫자 입력, 색상 변경, 출력 모드 전환이 가능하다. Apply는 이 창을 연 효과의 바뀐 값만 반영한다. Cancel은 레이어 변경 없이 닫는다.
+- MR2_TEST_LOOK=1로 빌드하면 테스트 호스트에서 창을 열어 적용과 취소를 검사한다. MR2_REQUIRE_CUDA=1은 기존 CUDA 전용 검사를 활성화한다.
+
 ### 0.2.0 프리셋과 움직임
 
 Load Preset에서 선택하면 수치가 적용되고 메뉴는 Custom으로 돌아간다. Seed, Lights Only, Renderer는 유지한다. 키프레임 작업 전 프리셋을 먼저 고르는 것을 권장한다.
