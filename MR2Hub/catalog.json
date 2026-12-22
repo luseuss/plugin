@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.22.6",
-  "generatedUtc": "2026-12-22T06:40:01Z",
+  "catalogVersion": "2026.12.22.7",
+  "generatedUtc": "2026-12-22T07:20:41Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -134,6 +134,42 @@
       "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/b5d336955fce53fc3782dff59b69cbe1fe13bfb5/MR2Hub/packages/dev/MR2-WIP-Studio-0.1.4.zip",
       "sha256": "3e9f11ca6339367253b4c2262315156d523f70b8f98ec5e3846d037e8b6a590a",
       "changelog": "원본 연결 점검 및 복구를 추가하고 움직이는 2D 프리컴프 내부 경로 누락을 수정했습니다."
+    },
+    {
+      "id": "mr2.typography",
+      "name": "MR2 Typography",
+      "version": "0.1.0",
+      "description": "글자·단어·줄 단위로 페이드, 상승, 하강, 확대, 타자기 효과를 적용합니다.",
+      "category": "타이포그래피",
+      "hostRange": "After Effects 25–27",
+      "installTarget": "cep-extension",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/510ccc7d862808a461e869aeb055833268577eff/MR2Hub/packages/dev/MR2-Typography-0.1.0.zip",
+      "sha256": "6b2ddcc6aa00a06c2c0a038054cc12a9e8fcdda9e1f6997de06d85a766e16f64",
+      "changelog": "첫 프리뷰입니다. 패널에서 예시를 미리 볼 수 있습니다. AE 실사용 검증 전입니다."
+    },
+    {
+      "id": "mr2.transition",
+      "name": "MR2 Transition",
+      "version": "0.1.0",
+      "description": "겹치는 2D 영상 두 개에 디졸브, 가로·세로 밀기 또는 줌 전환을 적용합니다.",
+      "category": "화면 전환",
+      "hostRange": "After Effects 25–27",
+      "installTarget": "cep-extension",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/510ccc7d862808a461e869aeb055833268577eff/MR2Hub/packages/dev/MR2-Transition-0.1.0.zip",
+      "sha256": "ef355901fdfe7ecae10e0c7bf54f836185fd6f5b8aaf62813823b60ac1c9211e",
+      "changelog": "첫 프리뷰입니다. 패널에서 예시를 미리 볼 수 있습니다. AE 실사용 검증 전입니다."
+    },
+    {
+      "id": "mr2.autolayout",
+      "name": "MR2 AutoLayout",
+      "version": "0.1.0",
+      "description": "2D 레이어 앵커를 컴포지션 중심 기준으로 가로, 세로, 격자 또는 원형으로 배치합니다.",
+      "category": "작업 도구",
+      "hostRange": "After Effects 25–27",
+      "installTarget": "cep-extension",
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/510ccc7d862808a461e869aeb055833268577eff/MR2Hub/packages/dev/MR2-AutoLayout-0.1.0.zip",
+      "sha256": "ac6e92524da1d2f74ecfca8a1482566030b87eca98e3b1272acc101aad25b8bb",
+      "changelog": "첫 프리뷰입니다. 패널에서 예시를 미리 볼 수 있습니다. AE 실사용 검증 전입니다."
     }
   ]
 }
