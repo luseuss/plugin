@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.22.3",
-  "generatedUtc": "2026-12-22T01:51:05Z",
+  "catalogVersion": "2026.12.22.4",
+  "generatedUtc": "2026-12-22T02:01:29Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -114,14 +114,14 @@
     {
       "id": "mr2.bokehoverlay.native",
       "name": "MR2 Bokeh Overlay",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "description": "프리셋 5종으로 빛망울을 만들고 이동과 숨쉬기를 조절합니다. 투명 배경으로 빛망울만 출력할 수도 있습니다.",
       "category": "빛 효과",
       "hostRange": "After Effects 26.x",
       "installTarget": "ae-native-effect",
-      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/905311bb30a5442b27ed4fc2676f76deb37f676c/MR2Hub/packages/native/MR2-BokehOverlay-0.3.0.mr2",
-      "sha256": "d405980de5b1c83474bce7cb078ae8719c5a3ededfc358e7e2e2f63b27f239ff",
-      "changelog": "효과 컨트롤에 Look 창 내장 · 프리셋 저장, 실시간 미리보기, 수치 편집"
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/e334d00c0ce70be78e7300e0bc0d2f48519acc1d/MR2Hub/packages/native/MR2-BokehOverlay-0.3.1.mr2",
+      "sha256": "58c75807e464653e3331bf9611ffd3b8a43f16890a2345bca11c24bec5f6195f",
+      "changelog": "Look 프리뷰 화면 갱신 개선 · 기본 및 사용자 프리셋 썸네일 추가"
     }
   ]
 }
