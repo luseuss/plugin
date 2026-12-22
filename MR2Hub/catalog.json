@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.21.5",
-  "generatedUtc": "2026-12-21T09:41:18Z",
+  "catalogVersion": "2026.12.22.1",
+  "generatedUtc": "2026-12-22T01:19:54Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -114,14 +114,14 @@
     {
       "id": "mr2.bokehoverlay.native",
       "name": "MR2 Bokeh Overlay",
-      "version": "0.1.0",
-      "description": "원본 위에 원형 빛망울을 생성합니다. 투명 배경으로 빛망울만 출력할 수도 있습니다.",
+      "version": "0.1.1",
+      "description": "빛망울을 생성하고 숨쉬기 강도와 속도를 조절합니다. 투명 배경으로 빛망울만 출력할 수도 있습니다.",
       "category": "빛 효과",
       "hostRange": "After Effects 26.x",
       "installTarget": "ae-native-effect",
-      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/5a3e8b21c446645bd18e6050f5f7ea68d92e6454/MR2Hub/packages/native/MR2-BokehOverlay-0.1.0.mr2",
-      "sha256": "cb4eda7874f3815397048458e2b9f5c089ea25be61ee276b57287259be0e58e4",
-      "changelog": "첫 프리뷰 · Windows x64 · 8/16 bpc · AE 실사용 검증 전"
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/d945e5c7376dc7f6d3f272875fac214e214dfb03/MR2Hub/packages/native/MR2-BokehOverlay-0.1.1.mr2",
+      "sha256": "a8a2a0890b88e4d8263d95c7d7b5eadcd037bcbd891b74e516627bd368aba443",
+      "changelog": "숨쉬기 추가 · Breathing으로 강도, Breath Speed로 속도 조절 · 기본 강도 0%"
     }
   ]
 }
