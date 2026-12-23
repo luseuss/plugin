@@ -1,0 +1,49 @@
+name: Build MR2 Motion preview
+on:
+  push:
+    branches: [codex/mr2-motion-package-preview]
+    paths: ['.github/workflows/mr2-motion-package-preview.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and verify signed CEP package
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $signer = Join-Path $env:RUNNER_TEMP 'ZXPSignCmd.exe'
+          $cert = Join-Path $env:RUNNER_TEMP 'MR2-Motion-Development.p12'
+          $uri = 'https://raw.githubusercontent.com/Adobe-CEP/CEP-Resources/5fd8f99eb0c53f8facff8179c031bfdb837fdb4d/ZXPSignCMD/4.1.3/x64/ZXPSignCmd.exe'
+          Invoke-WebRequest -UseBasicParsing -Uri $uri -OutFile $signer
+          if ((git hash-object -- $signer) -ne 'f5df2ed805e04a4d3c6adc722f602d4df6c762f7') {
+            throw 'The downloaded Adobe signer does not match the pinned Git blob.'
+          }
+          $env:MR2_ZXP_PASSWORD = [Guid]::NewGuid().ToString('N')
+          Write-Output "::add-mask::$env:MR2_ZXP_PASSWORD"
+          try {
+            & $signer -selfSignedCert KR MR2 MR2 'MR2 Motion Development' $env:MR2_ZXP_PASSWORD $cert
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the Motion preview signing certificate.' }
+            & '.\MR2Hub\products\Motion\package.ps1' -ZxpSignCmd $signer -CertificatePath $cert
+          } finally {
+            if (Test-Path -LiteralPath $cert) { Remove-Item -LiteralPath $cert }
+            Remove-Item Env:MR2_ZXP_PASSWORD -ErrorAction SilentlyContinue
+          }
+      - name: Store signed package on packaging branch
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'MR2Hub/packages/dev/MR2-Motion-0.1.0.zip'
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- $zip
+          if ($LASTEXITCODE -ne 0) { throw 'Could not stage the package.' }
+          git commit -m 'Build signed MR2 Motion 0.1.0 preview' -m "SHA-256: $hash"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit the package.' }
+          git push origin "HEAD:refs/heads/$env:GITHUB_REF_NAME"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not upload the package.' }
