@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest ExtensionBundleId="com.mr2.motion"
+    ExtensionBundleVersion="0.1.0" ExtensionBundleName="MR2 Motion" Version="7.0">
+    <ExtensionList>
+        <Extension Id="com.mr2.motion.panel" Version="0.1.0" />
+        <Extension Id="com.mr2.motion.typography" Version="0.1.0" />
+        <Extension Id="com.mr2.motion.transition" Version="0.1.0" />
+        <Extension Id="com.mr2.motion.autolayout" Version="0.1.0" />
+    </ExtensionList>
+    <ExecutionEnvironment>
+        <HostList><Host Name="AEFT" Version="[25.0,28.0)" /></HostList>
+        <LocaleList><Locale Code="All" /></LocaleList>
+        <RequiredRuntimeList><RequiredRuntime Name="CSXS" Version="11.0" /></RequiredRuntimeList>
+    </ExecutionEnvironment>
+    <DispatchInfoList>
+        <Extension Id="com.mr2.motion.panel">
+            <DispatchInfo>
+                <Resources>
+                    <MainPath>./index.html</MainPath>
+                    <ScriptPath>./jsx/host.jsx</ScriptPath>
+                </Resources>
+                <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+                <UI>
+                    <Type>Panel</Type>
+                    <Menu>MR2 Motion</Menu>
+                    <Geometry>
+                        <Size><Width>420</Width><Height>630</Height></Size>
+                        <MinSize><Width>290</Width><Height>330</Height></MinSize>
+                    </Geometry>
+                </UI>
+            </DispatchInfo>
+        </Extension>
+        <Extension Id="com.mr2.motion.typography">
+            <DispatchInfo>
+                <Resources>
+                    <MainPath>./tools/Typography/index.html</MainPath>
+                    <ScriptPath>./tools/Typography/jsx/host.jsx</ScriptPath>
+                </Resources>
+                <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+                <UI>
+                    <Type>Modeless</Type>
+                    <Geometry>
+                        <Size><Width>400</Width><Height>520</Height></Size>
+                        <MaxSize><Width>960</Width><Height>840</Height></MaxSize>
+                        <MinSize><Width>310</Width><Height>340</Height></MinSize>
+                    </Geometry>
+                </UI>
+            </DispatchInfo>
+        </Extension>
+        <Extension Id="com.mr2.motion.transition">
+            <DispatchInfo>
+                <Resources>
+                    <MainPath>./tools/Transition/index.html</MainPath>
+                    <ScriptPath>./tools/Transition/jsx/host.jsx</ScriptPath>
+                </Resources>
+                <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+                <UI>
+                    <Type>Modeless</Type>
+                    <Geometry>
+                        <Size><Width>400</Width><Height>520</Height></Size>
+                        <MaxSize><Width>960</Width><Height>840</Height></MaxSize>
+                        <MinSize><Width>310</Width><Height>340</Height></MinSize>
+                    </Geometry>
+                </UI>
+            </DispatchInfo>
+        </Extension>
+        <Extension Id="com.mr2.motion.autolayout">
+            <DispatchInfo>
+                <Resources>
+                    <MainPath>./tools/AutoLayout/index.html</MainPath>
+                    <ScriptPath>./tools/AutoLayout/jsx/host.jsx</ScriptPath>
+                </Resources>
+                <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+                <UI>
+                    <Type>Modeless</Type>
+                    <Geometry>
+                        <Size><Width>400</Width><Height>520</Height></Size>
+                        <MaxSize><Width>960</Width><Height>840</Height></MaxSize>
+                        <MinSize><Width>310</Width><Height>340</Height></MinSize>
+                    </Geometry>
+                </UI>
+            </DispatchInfo>
+        </Extension>
+    </DispatchInfoList>
+</ExtensionManifest>

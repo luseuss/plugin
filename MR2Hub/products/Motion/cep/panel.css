@@ -1,0 +1,71 @@
+:root {
+    color-scheme: dark;
+    font: 13px/1.45 "Segoe UI", "Malgun Gothic", sans-serif;
+    color: #e6e7e3;
+    background: #1d1e1c;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { max-width: 1100px; margin: 0 auto; padding: 0 14px 45px; }
+.toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(108px, 32%);
+    gap: 8px;
+    padding: 12px 0;
+    background: #1d1e1c;
+}
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+    gap: 11px;
+}
+.card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    background: #252623;
+    border: 1px solid #3b3d38;
+    border-radius: 7px;
+    overflow: hidden;
+}
+.preview { width: 100%; height: auto; display: block; background: #2a302d; }
+.card-body { flex: 1; display: flex; flex-direction: column; padding: 10px; }
+h2 { font-size: 15px; margin: 0; }
+p { color: #b9bcb4; margin: 4px 0 10px; }
+.card-body > p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(108px, 1.15fr);
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 10px;
+}
+input, select, button {
+    font: inherit;
+    min-width: 0;
+    border: 1px solid #4a4d46;
+    border-radius: 4px;
+    background: #292b27;
+    color: inherit;
+    padding: 6px 8px;
+}
+button { cursor: pointer; font-weight: 600; }
+.card-body > button { width: 100%; margin-top: auto; }
+button.primary { background: #9AD9CC; color: #132723; border-color: #9AD9CC; }
+button:hover:not(:disabled) { filter: brightness(1.13); }
+button:disabled { opacity: .58; cursor: default; }
+:focus-visible { outline: 2px solid #d6d9d2; outline-offset: 2px; }
+#status {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: #252623;
+    border-top: 1px solid #3b3d38;
+    color: #e0e2dc;
+    padding: 7px 14px;
+}

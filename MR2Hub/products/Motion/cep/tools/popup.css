@@ -1,0 +1,17 @@
+:root { color-scheme: dark; }
+body { background: #1d1e1c; color: #e6e7e3; font: 13px/1.45 "Segoe UI", "Malgun Gothic", sans-serif; }
+#preview { height: 150px; margin: 0 0 12px; background: linear-gradient(130deg,#252e29,#3d4840); border: 1px solid #40453e; }
+#preview span { color: #e2e8d8; }
+header { display: block; margin: 0 0 12px; }
+header strong { font-size: 17px; }
+header p { margin: 3px 0 0; color: #b9bcb4; }
+select, input, button { background: #292b27; color: #e6e7e3; border: 1px solid #4a4d46; }
+#tabs button { padding-inline: 5px; }
+#tabs .active { color: #ccefe7; border-color: #9ad9cc; background: #30433c; }
+button:hover { border-color: #bec6bc; }
+:focus-visible { outline: 2px solid #d6d9d2; outline-offset: 2px; }
+#hint, #status { color: #b9bcb4; }
+#status { margin: 0 0 8px; }
+#status:empty { display: none; }
+#apply { background: #9ad9cc; border-color: #9ad9cc; color: #132723; }
+#apply:disabled { opacity: .58; }

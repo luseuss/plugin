@@ -32,7 +32,12 @@ public sealed class PluginCard
     public bool CanDownload => IsRemote && !IsDownloaded && (InstalledRecord is null || IsUpdateAvailable);
     public bool CanInstall => IsDownloaded && (InstalledRecord is null || CompareVersion(InstalledRecord.Version, Version) < 0);
     public bool CanRemove => IsInstalled;
-    public string StatusLabel => IsCurrentVersionInstalled ? "최신 버전 설치됨" : IsUpdateAvailable ? "업데이트 있음" : IsDownloaded ? "다운로드 완료" : IsRemote ? "다운로드 가능" : IsInstalled ? "설치됨" : "로컬 패키지";
+    public bool CanRunPrimaryAction => CanInstall || CanDownload || IsInstalled;
+    public string PrimaryActionLabel => IsInstalled
+        ? (CanInstall || CanDownload ? "업데이트" : "열기")
+        : "설치";
+    public string PrimaryActionHint => PrimaryActionLabel == "열기" ? "After Effects 실행" : "패키지 확인 후 설치";
+    public string StatusLabel => IsCurrentVersionInstalled ? "최신 버전 설치됨" : IsUpdateAvailable ? "업데이트 있음" : IsInstalled ? "설치됨" : IsDownloaded ? "설치 준비됨" : IsRemote ? "설치 가능" : "로컬 패키지";
     public string DownloadActionLabel => IsUpdateAvailable ? "업데이트 받기" : IsDownloaded ? "최신" : "다운로드";
 
     private static int CompareVersion(string current, string candidate)

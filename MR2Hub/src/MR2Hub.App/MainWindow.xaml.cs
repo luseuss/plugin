@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
+using System.Windows.Data;
 using MR2Hub.Models;
 using MR2Hub.Services;
 
@@ -25,7 +26,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SidebarVersionText.Text = $"MR2 HUB  ·  {_hubUpdateService.CurrentVersion} PREVIEW";
-        PackagesList.ItemsSource = _packages;
+        var gallery = CollectionViewSource.GetDefaultView(_packages);
+        gallery.Filter = MatchesGallery;
+        PackagesList.ItemsSource = gallery;
+        PluginSearch.TextChanged += (_, _) => RefreshGalleryView();
+        PluginCategory.SelectionChanged += (_, _) => RefreshGalleryView();
         Loaded += MainWindow_Loaded;
     }
 
@@ -50,14 +55,15 @@ public partial class MainWindow : Window
     }
 
     private bool _updating;
-    private readonly System.Windows.Media.Brush _normalBanner = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(227, 244, 241));
+    private bool _refreshing;
+    private bool _packageActionInProgress;
 
-    private void ShowUpdate(string title, string details, double? progress = null, bool error = false)
+    private void ShowUpdate(string title, string details, double? progress = null, bool error = false, bool visible = true)
     {
         HubStage.Text = title;
         HubUpdateDetailsText.Text = details;
-        HubUpdateBanner.Background = error ? System.Windows.Media.Brushes.MistyRose : _normalBanner;
-        HubStage.Foreground = error ? System.Windows.Media.Brushes.DarkRed : System.Windows.Media.Brushes.Teal;
+        HubUpdateBanner.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        HubStage.Foreground = (System.Windows.Media.Brush)FindResource(error ? "TextBrush" : "MutedBrush");
         HubProgress.Visibility = progress.HasValue ? Visibility.Visible : Visibility.Collapsed;
         HubProgress.IsIndeterminate = progress < 0;
         HubProgress.Value = Math.Clamp(progress ?? 0, 0, 100);
@@ -65,8 +71,9 @@ public partial class MainWindow : Window
 
     private async Task RefreshAllAsync(bool manual)
     {
-        if (_updating) return;
-        RefreshCatalogButton.IsEnabled = false;
+        if (_updating || _refreshing || _packageActionInProgress) return;
+        _refreshing = true;
+        RefreshCatalogButton.IsEnabled = PackagesList.IsEnabled = false;
         RefreshCatalogButton.Content = "확인 중…";
         InstallHubUpdateButton.Visibility = Visibility.Collapsed;
         var current = _hubUpdateService.CurrentVersion;
@@ -84,7 +91,7 @@ public partial class MainWindow : Window
         {
             _availableHubUpdate = await _hubUpdateService.CheckForUpdateAsync();
             if (_availableHubUpdate is null)
-                ShowUpdate($"최신 버전 사용 중  ·  {current}", $"마지막 확인 {DateTime.Now:HH:mm:ss}  ·  허브를 업데이트할 필요가 없습니다.");
+                ShowUpdate($"최신 버전 사용 중  ·  {current}", $"마지막 확인 {DateTime.Now:HH:mm:ss}  ·  허브를 업데이트할 필요가 없습니다.", visible: false);
             else
             {
                 ShowUpdate($"새 버전이 있습니다  ·  {current} → {_availableHubUpdate.Version}", "설치하면 기존 버전을 백업하고 허브를 자동으로 다시 시작합니다.");
@@ -99,8 +106,9 @@ public partial class MainWindow : Window
         try { await RefreshCatalogAsync(manual); }
         finally
         {
+            _refreshing = false;
             RefreshCatalogButton.Content = "업데이트 확인";
-            RefreshCatalogButton.IsEnabled = !_updating;
+            RefreshCatalogButton.IsEnabled = PackagesList.IsEnabled = !_updating;
         }
     }
 
@@ -116,7 +124,7 @@ public partial class MainWindow : Window
 
     private async void InstallHubUpdate_Click(object sender, RoutedEventArgs e)
     {
-        if (_availableHubUpdate is null || _updating) return;
+        if (_availableHubUpdate is null || _updating || _refreshing || _packageActionInProgress) return;
         if (HubUpdateService.OtherInstanceRunning())
         {
             ShowUpdate("업데이트 대기 중", "다른 MR2 Hub 창을 모두 닫은 뒤 이 창에서 다시 설치를 눌러 주세요.", error: true);
@@ -183,26 +191,21 @@ public partial class MainWindow : Window
     private async Task RefreshCatalogAsync(bool showMessage)
     {
         RefreshCatalogButton.IsEnabled = false;
-        ServerStateText.Text = "서버 연결 중...";
         SidebarServerText.Text = "연결 확인 중";
         StatusText.Text = "GitHub 서버에서 플러그인 카탈로그를 확인하고 있습니다.";
         try
         {
             var catalog = await _remoteCatalogService.GetCatalogAsync();
             _remotePlugins = catalog.Plugins.Where(p => !IsSample(p.Id)).ToList();
-            ServerStateText.Text = "서버에 연결됨";
             SidebarServerText.Text = "온라인 · 동기화됨";
             CatalogVersionText.Text = $"카탈로그 {catalog.CatalogVersion} · {catalog.GeneratedUtc.ToLocalTime():yyyy-MM-dd HH:mm}";
-            PluginFeedText.Text = $"{_remotePlugins.Count}개 플러그인 · GitHub 서버";
             StatusText.Text = showMessage ? "서버에서 최신 플러그인 목록을 가져왔습니다." : "GitHub 서버 카탈로그와 동기화했습니다.";
         }
         catch (Exception ex)
         {
             _remotePlugins = [];
-            ServerStateText.Text = "서버 연결 실패";
             SidebarServerText.Text = "오프라인 · 로컬 모드";
             CatalogVersionText.Text = "저장된 패키지를 표시합니다";
-            PluginFeedText.Text = "오프라인 카탈로그";
             StatusText.Text = $"서버 연결 실패 · 저장된 패키지를 표시합니다. ({ex.Message})";
         }
         finally
@@ -251,9 +254,40 @@ public partial class MainWindow : Window
         foreach (var installed in installedPackages.Where(p => !remoteIds.Contains(p.Id) && cachedPackages.All(c => !c.Id.Equals(p.Id, StringComparison.OrdinalIgnoreCase))))
             _packages.Add(CreateLocalCard(installed.Id, installed.Id, installed.Version, "AE", null, installed));
 
-        PluginCountText.Text = _packages.Count.ToString();
-        UpdateCountText.Text = _packages.Count(p => p.IsUpdateAvailable).ToString();
-        EmptyPackagesText.Visibility = _packages.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        const string allCategories = "전체 카테고리";
+        var previousCategory = PluginCategory.SelectedItem as string;
+        var categories = _packages.Select(card => card.Category)
+            .Where(category => !string.IsNullOrWhiteSpace(category) && category != allCategories)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(category => category, StringComparer.CurrentCultureIgnoreCase)
+            .Prepend(allCategories)
+            .ToList();
+        PluginCategory.ItemsSource = categories;
+        PluginCategory.SelectedItem = categories.Contains(previousCategory ?? string.Empty) ? previousCategory : allCategories;
+        RefreshGalleryView();
+    }
+
+    private bool MatchesGallery(object item)
+    {
+        if (item is not PluginCard card) return false;
+        if (PluginCategory.SelectedIndex > 0 && PluginCategory.SelectedItem is string category &&
+            !card.Category.Equals(category, StringComparison.CurrentCultureIgnoreCase)) return false;
+
+        var terms = PluginSearch.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return terms.All(term => card.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+            card.Description.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+            card.Category.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+            card.Id.Contains(term, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void RefreshGalleryView()
+    {
+        var gallery = CollectionViewSource.GetDefaultView(_packages);
+        gallery.Refresh();
+        EmptyPackagesText.Text = _packages.Count == 0
+            ? "표시할 플러그인이 없습니다. 업데이트 확인을 눌러 주세요."
+            : "조건에 맞는 플러그인이 없습니다.";
+        EmptyPackagesText.Visibility = gallery.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static PluginCard CreateLocalCard(string id, string name, string version, string hostRange, PluginPackage? cached, InstalledPackageRecord? installed)
@@ -280,10 +314,66 @@ public partial class MainWindow : Window
         Sha256 = card.Sha256, InstalledRecord = card.InstalledRecord
     };
 
-    private async void DownloadOrUpdatePackage_Click(object sender, RoutedEventArgs e)
+    private async void PluginPrimary_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { Tag: PluginCard card } || !card.IsRemote) return;
-        PackagesList.IsEnabled = false;
+        if (_packageActionInProgress || _updating || _refreshing ||
+            sender is not FrameworkElement { Tag: PluginCard card } || !card.CanRunPrimaryAction) return;
+
+        if (card.IsInstalled && !card.CanInstall && !card.CanDownload)
+        {
+            OpenInstalledPlugin(card);
+            return;
+        }
+
+        _packageActionInProgress = true;
+        RefreshCatalogButton.IsEnabled = PackagesList.IsEnabled = false;
+        try
+        {
+            var package = card.IsDownloaded ? card.CachedPackage! : await DownloadPackageAsync(card);
+            await InstallPackageAsync(card, package);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"패키지 준비 실패 · {ex.Message}";
+            MessageBox.Show(this, ex.Message, "MR2 패키지", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _packageActionInProgress = false;
+            RefreshCatalogButton.IsEnabled = PackagesList.IsEnabled = true;
+        }
+    }
+
+    private void OpenInstalledPlugin(PluginCard card)
+    {
+        try
+        {
+            var record = card.InstalledRecord!;
+            if (!Directory.Exists(record.TargetPath))
+                throw new DirectoryNotFoundException("설치 기록에 있는 플러그인 폴더를 찾지 못했습니다.");
+
+            var installations = _aeDiscovery.FindInstallations();
+            var native = card.InstallTarget.Equals("ae-native-effect", StringComparison.OrdinalIgnoreCase);
+            var target = native
+                ? installations.FirstOrDefault(item => !string.IsNullOrWhiteSpace(item.PluginInstallPath) &&
+                    Path.GetFullPath(Path.Combine(item.PluginInstallPath, "MR2", card.Id)).Equals(
+                        Path.TrimEndingDirectorySeparator(Path.GetFullPath(record.TargetPath)), StringComparison.OrdinalIgnoreCase))
+                : AeTarget.SelectedItem as AeInstallation ?? installations.FirstOrDefault();
+            if (target is null || !File.Exists(target.ExecutablePath))
+                throw new FileNotFoundException("플러그인을 설치한 After Effects 버전을 찾지 못했습니다.");
+
+            using var process = Process.Start(new ProcessStartInfo(target.ExecutablePath) { UseShellExecute = true });
+            var menu = native ? "효과 및 사전 설정" : "창 → 확장 기능";
+            StatusText.Text = $"After Effects의 {menu}에서 {card.Name}을(를) 여세요.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"열기 실패 · {ex.Message}";
+        }
+    }
+
+    private async Task<PluginPackage> DownloadPackageAsync(PluginCard card)
+    {
         string? tempPath = null;
         try
         {
@@ -302,43 +392,33 @@ public partial class MainWindow : Window
 
             var stored = await _catalog.ImportAsync(tempPath, inspected);
             await RefreshPluginCardsAsync();
-            StatusText.Text = $"다운로드 완료 · {stored.Name} {stored.Version} · 이제 설치를 눌러 주세요.";
             await TryWriteLogAsync("download", stored, "SUCCESS", "Verified package downloaded from the remote catalog.");
+            return stored;
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"다운로드 실패 · {ex.Message}";
-            MessageBox.Show(this, ex.Message, "MR2 패키지 다운로드", MessageBoxButton.OK, MessageBoxImage.Warning);
             try { await _operationLogger.WriteAsync("download", ToPackage(card), "FAILED", ex.Message); } catch { }
+            throw;
         }
         finally
         {
-            PackagesList.IsEnabled = true;
             if (tempPath is not null) try { File.Delete(tempPath); } catch { }
         }
     }
 
-    private async void InstallPackage_Click(object sender, RoutedEventArgs e)
+    private async Task InstallPackageAsync(PluginCard card, PluginPackage package)
     {
-        if (sender is not FrameworkElement { Tag: PluginCard card }) return;
-        if (card.CachedPackage is null || !card.IsDownloaded)
-        {
-            StatusText.Text = "먼저 서버에서 최신 플러그인 패키지를 받아 주세요.";
-            return;
-        }
-        var package = card.CachedPackage!;
-
         try
         {
-            await using var archive = File.OpenRead(package.ArchivePath);
             if (card.IsRemote)
             {
+                await using var archive = File.OpenRead(package.ArchivePath);
                 var hash = await SHA256.HashDataAsync(archive);
                 if (!CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(card.Sha256)))
                 {
                     var index = _packages.IndexOf(card);
                     if (index >= 0) _packages[index] = CreateDownloadCard(card);
-                    throw new InvalidDataException("저장된 파일이 카탈로그와 다릅니다. 다운로드를 다시 눌러 주세요.");
+                    throw new InvalidDataException("저장된 파일이 카탈로그와 다릅니다. 카드의 설치 또는 업데이트를 다시 눌러 주세요.");
                 }
             }
             var inspected = await Task.Run(() => _packageInspector.Inspect(package.ArchivePath));
@@ -353,7 +433,11 @@ public partial class MainWindow : Window
             var prompt = $"{package.Name} {package.Version}을(를) 설치합니다.\n\n대상 폴더: {target}\n\n기존 설치 폴더는 백업한 뒤 MR2 전용 폴더만 교체합니다. CEP 보안 설정은 변경하지 않습니다.{permissionNote}\n\n계속할까요?";
             if (legacy != null)
                 prompt = $"동일한 Shimmer 효과를 발견했습니다. 기존 파일을 백업하고 허브 전용 폴더로 옮길까요?\n\n기존 파일: {legacy}\n설치 폴더: {target}{permissionNote}";
-            if (MessageBox.Show(this, prompt, "MR2 플러그인 설치", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, prompt, "MR2 플러그인 설치", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                StatusText.Text = $"{package.Name} 설치를 취소했습니다.";
+                return;
+            }
             StatusText.Text = "AE 실행 여부를 확인하고 플러그인을 설치하는 중...";
             var record = await _installationManager.InstallAsync(package, selectedExe, legacy);
             await RefreshPluginCardsAsync();
@@ -370,7 +454,10 @@ public partial class MainWindow : Window
 
     private async void RemovePackage_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { Tag: PluginCard card } || card.InstalledRecord is null) return;
+        if (_packageActionInProgress || _updating || _refreshing ||
+            sender is not FrameworkElement { Tag: PluginCard card } || card.InstalledRecord is null) return;
+        _packageActionInProgress = true;
+        PackagesList.IsEnabled = false;
         try
         {
             var record = card.InstalledRecord;
@@ -387,6 +474,11 @@ public partial class MainWindow : Window
         {
             StatusText.Text = $"제거 실패 · {ex.Message}";
             MessageBox.Show(this, ex.Message, "MR2 플러그인 제거", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _packageActionInProgress = false;
+            PackagesList.IsEnabled = true;
         }
     }
 

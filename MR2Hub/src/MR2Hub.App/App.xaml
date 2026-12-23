@@ -3,17 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <Color x:Key="CanvasColor">#F4F6F9</Color>
+        <Color x:Key="CanvasColor">#F4F4F1</Color>
         <Color x:Key="PanelColor">#FFFFFF</Color>
-        <Color x:Key="PanelAltColor">#F7F9FC</Color>
-        <Color x:Key="SidebarColor">#111A27</Color>
-        <Color x:Key="SidebarMutedColor">#9BAABE</Color>
+        <Color x:Key="PanelAltColor">#F1F1EE</Color>
+        <Color x:Key="SidebarColor">#F8F8F6</Color>
+        <Color x:Key="SidebarMutedColor">#666962</Color>
         <Color x:Key="AccentColor">#167E78</Color>
         <Color x:Key="AccentHoverColor">#116B66</Color>
         <Color x:Key="AccentSoftColor">#E3F4F1</Color>
-        <Color x:Key="TextColor">#202B3A</Color>
-        <Color x:Key="MutedColor">#68778B</Color>
-        <Color x:Key="BorderColor">#E2E8EF</Color>
+        <Color x:Key="TextColor">#212420</Color>
+        <Color x:Key="MutedColor">#60635E</Color>
+        <Color x:Key="BorderColor">#D9DBD6</Color>
         <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
         <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
         <SolidColorBrush x:Key="PanelAltBrush" Color="{StaticResource PanelAltColor}" />
@@ -25,6 +25,7 @@
         <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
         <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
         <SolidColorBrush x:Key="BorderBrushSoft" Color="{StaticResource BorderColor}" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{StaticResource AccentColor}" />
 
         <Style TargetType="TextBlock">
 
@@ -46,13 +47,14 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.88" /></Trigger>
                             <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.72" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{StaticResource TextBrush}" /></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.4" /></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
