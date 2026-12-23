@@ -3,17 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <Color x:Key="CanvasColor">#F4F4F1</Color>
+        <Color x:Key="CanvasColor">#F2F2EE</Color>
         <Color x:Key="PanelColor">#FFFFFF</Color>
-        <Color x:Key="PanelAltColor">#F1F1EE</Color>
-        <Color x:Key="SidebarColor">#F8F8F6</Color>
-        <Color x:Key="SidebarMutedColor">#666962</Color>
-        <Color x:Key="AccentColor">#167E78</Color>
-        <Color x:Key="AccentHoverColor">#116B66</Color>
-        <Color x:Key="AccentSoftColor">#E3F4F1</Color>
-        <Color x:Key="TextColor">#212420</Color>
-        <Color x:Key="MutedColor">#60635E</Color>
-        <Color x:Key="BorderColor">#D9DBD6</Color>
+        <Color x:Key="PanelAltColor">#F5F5F1</Color>
+        <Color x:Key="SidebarColor">#242725</Color>
+        <Color x:Key="SidebarMutedColor">#A9B0A9</Color>
+        <Color x:Key="AccentColor">#18675F</Color>
+        <Color x:Key="AccentHoverColor">#12534C</Color>
+        <Color x:Key="AccentSoftColor">#DCEBE5</Color>
+        <Color x:Key="TextColor">#202621</Color>
+        <Color x:Key="MutedColor">#5B645E</Color>
+        <Color x:Key="BorderColor">#DDE0DA</Color>
         <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
         <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
         <SolidColorBrush x:Key="PanelAltBrush" Color="{StaticResource PanelAltColor}" />
@@ -28,7 +28,6 @@
         <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{StaticResource AccentColor}" />
 
         <Style TargetType="TextBlock">
-
             <Setter Property="FontFamily" Value="Segoe UI" />
             <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
         </Style>
@@ -47,7 +46,7 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" />
                         </Border>
