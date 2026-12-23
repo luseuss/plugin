@@ -15,7 +15,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
-$version = '0.1.0'
+$version = '0.1.1'
 $parts = @(
     @{ Name = 'Typography'; Hash = '6b2ddcc6aa00a06c2c0a038054cc12a9e8fcdda9e1f6997de06d85a766e16f64' },
     @{ Name = 'Transition'; Hash = 'ef355901fdfe7ecae10e0c7bf54f836185fd6f5b8aaf62813823b60ac1c9211e' },

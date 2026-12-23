@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2026.12.23.1",
-  "generatedUtc": "2026-12-23T01:55:52.969Z",
+  "catalogVersion": "2026.12.23.2",
+  "generatedUtc": "2026-12-23T02:11:22.569Z",
   "plugins": [
     {
       "id": "mr2.shimmer",
@@ -174,14 +174,14 @@
     {
       "id": "mr2.motion",
       "name": "MR2 Motion",
-      "version": "0.1.0",
-      "description": "선택 키프레임의 이징과 레이어 시간차를 적용하고, 세 도구를 별도 창으로 엽니다.",
+      "version": "0.1.1",
+      "description": "작은 도킹 툴바에서 이징, 시간차, 타이포, 전환, 배치를 각각 엽니다.",
       "category": "모션",
       "hostRange": "After Effects 25–27",
       "installTarget": "cep-extension",
-      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/261f73cd2f1a8d1fc61d4ee39349d613425f112d/MR2Hub/packages/dev/MR2-Motion-0.1.0.zip",
-      "sha256": "924ea257818cf26abf0bce9c53d2ee7b8629d9a12cbffc93efa96568b614a1e2",
-      "changelog": "키프레임 이징, 레이어 시간차 및 Typography·Transition·AutoLayout 통합 도구 버튼을 제공합니다."
+      "packageUrl": "https://raw.githubusercontent.com/luseuss/plugin/7a68eb2c96a1d621ab4bfaacd8871d30d19f6464/MR2Hub/packages/dev/MR2-Motion-0.1.1.zip",
+      "sha256": "524a04fdf5113e02bb3b594714caf0b5d929939e26a3b863eb6279acda1bc76a",
+      "changelog": "도킹 패널을 버튼 다섯 개로 줄이고 설정창과 결과 미리보기 크기를 조정했습니다."
     }
   ]
 }

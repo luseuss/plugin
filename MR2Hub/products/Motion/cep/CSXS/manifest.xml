@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest ExtensionBundleId="com.mr2.motion"
-    ExtensionBundleVersion="0.1.0" ExtensionBundleName="MR2 Motion" Version="7.0">
+    ExtensionBundleVersion="0.1.1" ExtensionBundleName="MR2 Motion" Version="7.0">
     <ExtensionList>
-        <Extension Id="com.mr2.motion.panel" Version="0.1.0" />
-        <Extension Id="com.mr2.motion.typography" Version="0.1.0" />
-        <Extension Id="com.mr2.motion.transition" Version="0.1.0" />
-        <Extension Id="com.mr2.motion.autolayout" Version="0.1.0" />
+        <Extension Id="com.mr2.motion.panel" Version="0.1.1" />
+        <Extension Id="com.mr2.motion.typography" Version="0.1.1" />
+        <Extension Id="com.mr2.motion.transition" Version="0.1.1" />
+        <Extension Id="com.mr2.motion.autolayout" Version="0.1.1" />
+        <Extension Id="com.mr2.motion.ease" Version="0.1.1" />
+        <Extension Id="com.mr2.motion.stagger" Version="0.1.1" />
     </ExtensionList>
     <ExecutionEnvironment>
         <HostList><Host Name="AEFT" Version="[25.0,28.0)" /></HostList>
@@ -24,8 +26,8 @@
                     <Type>Panel</Type>
                     <Menu>MR2 Motion</Menu>
                     <Geometry>
-                        <Size><Width>420</Width><Height>630</Height></Size>
-                        <MinSize><Width>290</Width><Height>330</Height></MinSize>
+                        <Size><Width>220</Width><Height>96</Height></Size>
+                        <MinSize><Width>132</Width><Height>44</Height></MinSize>
                     </Geometry>
                 </UI>
             </DispatchInfo>
@@ -40,9 +42,9 @@
                 <UI>
                     <Type>Modeless</Type>
                     <Geometry>
-                        <Size><Width>400</Width><Height>520</Height></Size>
+                        <Size><Width>310</Width><Height>370</Height></Size>
                         <MaxSize><Width>960</Width><Height>840</Height></MaxSize>
-                        <MinSize><Width>310</Width><Height>340</Height></MinSize>
+                        <MinSize><Width>270</Width><Height>270</Height></MinSize>
                     </Geometry>
                 </UI>
             </DispatchInfo>
@@ -57,9 +59,9 @@
                 <UI>
                     <Type>Modeless</Type>
                     <Geometry>
-                        <Size><Width>400</Width><Height>520</Height></Size>
+                        <Size><Width>310</Width><Height>370</Height></Size>
                         <MaxSize><Width>960</Width><Height>840</Height></MaxSize>
-                        <MinSize><Width>310</Width><Height>340</Height></MinSize>
+                        <MinSize><Width>270</Width><Height>270</Height></MinSize>
                     </Geometry>
                 </UI>
             </DispatchInfo>
@@ -74,9 +76,43 @@
                 <UI>
                     <Type>Modeless</Type>
                     <Geometry>
-                        <Size><Width>400</Width><Height>520</Height></Size>
+                        <Size><Width>310</Width><Height>370</Height></Size>
                         <MaxSize><Width>960</Width><Height>840</Height></MaxSize>
-                        <MinSize><Width>310</Width><Height>340</Height></MinSize>
+                        <MinSize><Width>270</Width><Height>270</Height></MinSize>
+                    </Geometry>
+                </UI>
+            </DispatchInfo>
+        </Extension>
+        <Extension Id="com.mr2.motion.ease">
+            <DispatchInfo>
+                <Resources>
+                    <MainPath>./motion-settings.html</MainPath>
+                    <ScriptPath>./jsx/host.jsx</ScriptPath>
+                </Resources>
+                <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+                <UI>
+                    <Type>Modeless</Type>
+                    <Geometry>
+                        <Size><Width>310</Width><Height>280</Height></Size>
+                        <MaxSize><Width>640</Width><Height>520</Height></MaxSize>
+                        <MinSize><Width>255</Width><Height>215</Height></MinSize>
+                    </Geometry>
+                </UI>
+            </DispatchInfo>
+        </Extension>
+        <Extension Id="com.mr2.motion.stagger">
+            <DispatchInfo>
+                <Resources>
+                    <MainPath>./motion-settings.html</MainPath>
+                    <ScriptPath>./jsx/host.jsx</ScriptPath>
+                </Resources>
+                <Lifecycle><AutoVisible>true</AutoVisible></Lifecycle>
+                <UI>
+                    <Type>Modeless</Type>
+                    <Geometry>
+                        <Size><Width>310</Width><Height>280</Height></Size>
+                        <MaxSize><Width>640</Width><Height>520</Height></MaxSize>
+                        <MinSize><Width>255</Width><Height>215</Height></MinSize>
                     </Geometry>
                 </UI>
             </DispatchInfo>
